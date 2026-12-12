@@ -1,0 +1,121 @@
+{% extends "unfold/layouts/base_simple.html" %}
+{% load i18n unfold static %}
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+{% block content %}
+    <style>
+        .staff-news-shell { width: 100%; max-width: 68rem; margin: 0 auto; padding: 0 1rem 3rem; }
+        .staff-news-hero { margin: 1rem auto 2rem; max-width: 54rem; text-align: center; }
+        .staff-news-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 750; letter-spacing: -.04em; line-height: 1.05; margin: 0; }
+        .staff-news-hero p { font-size: 1rem; line-height: 1.65; margin: .8rem auto 0; max-width: 45rem; opacity: .7; }
+        .staff-news-toolbar { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-bottom: 2rem; }
+        .news-list { display: grid; gap: 1.5rem; margin: 0 auto; max-width: 54rem; }
+        .news-card { background: var(--color-base-50, #fff); border: 1px solid var(--color-base-200, #e5e7eb); border-radius: 1rem; box-shadow: 0 12px 34px rgba(15, 23, 42, .07); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
+        .news-card:hover { box-shadow: 0 18px 42px rgba(15, 23, 42, .11); transform: translateY(-2px); }
+        .dark .news-card { background: var(--color-base-900, #111827); border-color: var(--color-base-700, #374151); box-shadow: 0 12px 34px rgba(0, 0, 0, .2); }
+        .news-card__cover { background: var(--color-base-100, #f3f4f6); display: block; height: 18rem; overflow: hidden; }
+        .news-card__cover img { height: 100%; object-fit: cover; transition: transform .25s ease; width: 100%; }
+        .news-card:hover .news-card__cover img { transform: scale(1.015); }
+        .news-card__content { padding: 1.5rem 1.65rem; }
+        .news-card__meta { align-items: center; display: flex; flex-wrap: wrap; font-size: .8rem; gap: .45rem .75rem; opacity: .68; }
+        .news-card__title { font-size: clamp(1.3rem, 3vw, 1.75rem); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; margin: .65rem 0 0; }
+        .news-card__title a { color: inherit; text-decoration: none; }
+        .news-card__badge { background: var(--color-primary-600, #7c3aed); border-radius: 999px; color: #fff; display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .04em; padding: .18rem .55rem; text-transform: uppercase; vertical-align: middle; }
+        .news-card__excerpt { font-size: .98rem; line-height: 1.7; margin: .85rem 0 0; opacity: .82; }
+        .news-card__actions { align-items: center; display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.2rem; }
+        .news-card__action { border: 1px solid var(--color-base-300, #d1d5db); border-radius: .6rem; color: inherit; cursor: pointer; font-size: .84rem; padding: .45rem .8rem; text-decoration: none; }
+        .news-card__action--primary { background: var(--color-primary-600, #7c3aed); border-color: transparent; color: #fff; }
+        .news-card__action:disabled { cursor: default; opacity: .55; }
+        .news-empty { border: 1px dashed var(--color-base-300, #d1d5db); border-radius: 1rem; margin: 0 auto; max-width: 54rem; padding: 3rem 1rem; text-align: center; }
+        .news-pagination { align-items: center; display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; }
+        .news-pagination a { color: inherit; font-weight: 600; text-decoration: none; }
+        @media (max-width: 640px) { .staff-news-shell { padding-inline: 0; } .news-card__cover { height: 13rem; } .news-card__content { padding: 1.15rem; } }
+    </style>
+    <div class="staff-news-shell">
+        <header class="staff-news-hero">
+            <h1>Новости команды</h1>
+            <p>Обновления продукта, важные объявления и всё, что помогает оставаться в курсе.</p>
+        </header>
+        <div class="staff-news-toolbar">
+            {% url 'admin:index' as admin_index_url %}
+            {% component "unfold/components/button.html" with href=admin_index_url variant="secondary" icon="arrow_back" %}
+                На главную
+            {% endcomponent %}
+            {% if can_add_staff_news %}
+                {% component "unfold/components/button.html" with href=staff_news_add_url variant="primary" icon="add" %}
+                    Добавить новость
+                {% endcomponent %}
+            {% endif %}
+        </div>
+        <div class="news-list">
+            {% for news in news_list %}
+                <article class="news-card"
+                         data-news-id="{{ news.pk }}"
+                         data-read-url="{% url 'admin:core_staffnews_mark_read' news.pk %}">
+                    {% with cover=news.images.all.0 %}
+                        {% if cover %}
+                            <a class="news-card__cover" href="{% url 'staff_news_detail' news.pk %}">
+                                <img src="{{ cover.image.url }}" alt="" loading="lazy">
+                            </a>
+                        {% endif %}
+                    {% endwith %}
+                    <div class="news-card__content">
+                        <div class="news-card__meta">
+                            <time>{{ news.sent_at|date:'d.m.Y H:i' }}</time>
+                            {% if news.created_by %}<span>Автор: {{ news.created_by.get_full_name|default:news.created_by.username }}</span>{% endif %}
+                            {% if not news.is_read %}<span class="news-card__badge"
+                                                           data-role="unread-badge">новое</span>{% endif %}
+                        </div>
+                        <h2 class="news-card__title"><a href="{% url 'staff_news_detail' news.pk %}">{{ news.title }}</a></h2>
+                        <p class="news-card__excerpt">{{ news.body|striptags|truncatechars:280 }}</p>
+                        <div class="news-card__actions">
+                            <a class="news-card__action news-card__action--primary"
+                               href="{% url 'staff_news_detail' news.pk %}">Читать</a>
+                            {% if news.url %}<a class="news-card__action"
+                                                href="{{ news.url }}">Открыть ссылку</a>{% endif %}
+                            {% if can_change_staff_news %}<a class="news-card__action"
+                                                             href="{% url 'admin:core_staffnews_change' news.pk %}">Редактировать</a>{% endif %}
+                            {% if not news.is_read %}<button class="news-card__action"
+                                                             type="button"
+                                                             data-role="mark-read">Прочитано</button>{% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="news-empty">Новостей пока нет.</div>
+            {% endfor %}
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="news-pagination">
+                {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← Новее</a>{% endif %}
+                <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Старее →</a>{% endif %}
+            </nav>
+        {% endif %}
+    </div>
+    <script>
+    (function () {
+        'use strict';
+        function getCookie(name) {
+            var match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
+            return match ? decodeURIComponent(match[2]) : '';
+        }
+        document.querySelectorAll('[data-role="mark-read"]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var card = button.closest('.news-card');
+                button.disabled = true;
+                fetch(card.dataset.readUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': getCookie('csrftoken') } })
+                    .then(function (response) {
+                        if (!response.ok) throw new Error('mark-read failed');
+                        button.remove();
+                        var badge = card.querySelector('[data-role="unread-badge"]');
+                        if (badge) badge.remove();
+                    })
+                    .catch(function () { button.disabled = false; });
+            });
+        });
+    })();
+    </script>
+{% endblock %}

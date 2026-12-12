@@ -1,0 +1,14 @@
+{% load humanize %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-base-500">
+                <th class="pb-2">Название</th>
+                <th>Шт.</th>
+                <th>Выручка</th>
+                <th>Маржа</th>
+            </tr>
+        </thead>
+        <tbody>{% for row in rows %}<tr class="border-t border-base-200 dark:border-base-800"><td class="py-2">{% if category %}{{ row.product__category__name }}{% else %}{{ row.product__name }}{% endif %}</td><td>{{ row.units }}</td><td>{{ row.revenue|default:0|intcomma }} ₽</td><td>{{ row.profit|default:0|intcomma }} ₽</td></tr>{% empty %}<tr><td class="py-3 text-base-500" colspan="4">Нет данных</td></tr>{% endfor %}</tbody>
+    </table>
+</div>

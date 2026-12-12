@@ -1,0 +1,17 @@
+{% load humanize %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-base-500">
+                <th class="pb-2">Группа</th>
+                <th>Платежи</th>
+                <th>Оплачено</th>
+                <th>Возвращено</th>
+                <th>Итого</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}<tr class="border-t border-base-200 dark:border-base-800"><td class="py-2">{{ row.label }}</td><td>{{ row.payments }}</td><td>{{ row.paid|intcomma }} ₽</td><td>{{ row.refunded|intcomma }} ₽</td><td>{{ row.net|intcomma }} ₽</td></tr>{% empty %}<tr><td class="py-3 text-base-500" colspan="5">Нет данных</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>

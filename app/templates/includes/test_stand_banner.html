@@ -1,0 +1,7 @@
+{% load test_stand %}
+{% is_test_stand request as show_test_stand_banner %}
+{% if show_test_stand_banner %}
+    <aside class="test-stand-banner" aria-label="Предупреждение о тестовом стенде">
+        <strong>Тестовый стенд.</strong> Не для реальной работы.
+    </aside>
+{% endif %}

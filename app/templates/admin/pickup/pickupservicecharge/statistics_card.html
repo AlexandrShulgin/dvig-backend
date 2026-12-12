@@ -1,0 +1,5 @@
+{% load humanize unfold %}
+{% component "unfold/components/card.html" %}
+    {% component "unfold/components/text.html" %}{{ title }}{% endcomponent %}
+    {% component "unfold/components/title.html" %}{{ value|intcomma }}{{ suffix }}{% endcomponent %}
+{% endcomponent %}

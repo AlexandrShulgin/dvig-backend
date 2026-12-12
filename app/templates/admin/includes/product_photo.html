@@ -1,0 +1,18 @@
+{% comment %}
+Фото товара в рамке фиксированного размера (object-contain, без обрезки).
+Параметры:
+  product — объект товара с .pictures и .name
+  class   — классы размера рамки (по умолчанию h-32)
+{% endcomment %}
+<div class="{{ class|default:'h-32' }} bg-base-100 dark:bg-base-800 rounded-default overflow-hidden flex items-center justify-center shrink-0">
+    {% with picture=product.pictures.all|first %}
+        {% if picture %}
+            <img src="{{ picture.image.url }}"
+                 alt="{{ product.name }}"
+                 loading="lazy"
+                 class="max-w-full max-h-full object-contain">
+        {% else %}
+            <span class="material-symbols-outlined text-base-300 dark:text-base-600">image</span>
+        {% endif %}
+    {% endwith %}
+</div>

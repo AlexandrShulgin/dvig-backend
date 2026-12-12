@@ -1,0 +1,29 @@
+{% comment %}
+Квадратное превью товара (первое фото) фиксированного размера + скрытая галерея
+остальных фото для лайтбокса. Контейнер помечен .js-gallery — image_lightbox.html
+открывает фото с навигацией.
+
+Размеры заданы инлайн-стилями намеренно: в precompiled-CSS Unfold нет произвольных
+классов вроде w-12/h-12, поэтому полагаться на них для размера нельзя.
+Параметры: product, size (сторона квадрата в px, по умолчанию 56).
+{% endcomment %}
+{# djlint:off H021 #}
+<div class="js-gallery shrink-0 rounded-default border border-base-200 dark:border-base-700 bg-base-100 dark:bg-base-800 flex items-center justify-center"
+     style="width: {{ size|default:56 }}px;
+            height: {{ size|default:56 }}px;
+            overflow: hidden">
+    {% for picture in product.pictures.all %}
+        <img src="{{ picture.image.url }}"
+             alt="{{ product.name }}"
+             loading="lazy"
+             style="max-width: 100%;
+                    max-height: 100%;
+                    object-fit: contain;
+                    cursor: zoom-in;
+                    {% if not forloop.first %} display: none;
+                    {% endif %}">
+    {% empty %}
+        <span class="material-symbols-outlined text-base-300 dark:text-base-600">image</span>
+    {% endfor %}
+</div>
+{# djlint:on #}

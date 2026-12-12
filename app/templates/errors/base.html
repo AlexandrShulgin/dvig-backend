@@ -1,0 +1,235 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="description" content="{{ error_title }}">
+        <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" sizes="32x32">
+        <title>{{ error_code }} - {{ error_title }}</title>
+        <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f9fafb;
+            --border: #e5e7eb;
+            --text: #111827;
+            --muted: #6b7280;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --secondary-hover: #f3f4f6;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #111827;
+                --border: #374151;
+                --text: #f9fafb;
+                --muted: #9ca3af;
+                --secondary-hover: #374151;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        main {
+            width: min(100%, 560px);
+            text-align: center;
+        }
+
+        .panel {
+            padding: 40px 24px;
+        }
+
+        .code {
+            margin: 0;
+            font-size: 88px;
+            line-height: 1;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        h1 {
+            margin: 20px 0 12px;
+            font-size: 26px;
+            line-height: 1.3;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 17px;
+            line-height: 1.6;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 32px;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            justify-content: center;
+            margin: 28px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        .meta div {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            max-width: 100%;
+        }
+
+        .meta dt,
+        .meta dd {
+            margin: 0;
+        }
+
+        .meta dt::after {
+            content: ":";
+        }
+
+        .meta dd {
+            overflow-wrap: anywhere;
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        button {
+            min-width: 132px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text);
+            background: transparent;
+            font: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: var(--secondary-hover);
+        }
+
+        button.primary {
+            border-color: var(--primary);
+            color: #fff;
+            background: var(--primary);
+        }
+
+        button.primary:hover {
+            background: var(--primary-hover);
+        }
+
+        @media (max-width: 420px) {
+            .panel {
+                padding: 32px 0;
+            }
+
+            .code {
+                font-size: 68px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            p {
+                font-size: 16px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+        </style>
+    </head>
+    <body>
+        <main>
+            <section class="panel" aria-labelledby="error-title">
+                <p class="code">{{ error_code }}</p>
+                <h1 id="error-title">{{ error_title }}</h1>
+                <p>{{ error_description }}</p>
+                <dl class="meta">
+                    <div>
+                        <dt>Path</dt>
+                        <dd>
+                            {{ request.path }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Method</dt>
+                        <dd>
+                            {{ request.method }}
+                        </dd>
+                    </div>
+                    {% if request.client_ip %}
+                        <div>
+                            <dt>IP</dt>
+                            <dd>
+                                {{ request.client_ip }}
+                            </dd>
+                        </div>
+                    {% endif %}
+                    {% if request.user %}
+                        <div>
+                            <dt>UID</dt>
+                            <dd>
+                                {{ request.user.id }}
+                            </dd>
+                        </div>
+                    {% endif %}
+                    {% if request.request_id %}
+                        <div>
+                            <dt>RID</dt>
+                            <dd>
+                                {{ request.request_id }}
+                            </dd>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <dt>Time</dt>
+                        <dd>
+                            {% now "d.m.Y H:i:s e O" %}
+                        </dd>
+                    </div>
+                </dl>
+                <div class="actions">
+                    <button type="button"
+                            onclick="window.history.length > 1 ? window.history.back() : window.location.assign('/')">
+                        Назад
+                    </button>
+                    <button type="button" class="primary" onclick="window.location.reload()">Обновить</button>
+                </div>
+            </section>
+        </main>
+    </body>
+</html>

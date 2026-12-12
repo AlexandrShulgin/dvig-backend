@@ -1,0 +1,93 @@
+{% extends "unfold/layouts/base_simple.html" %}
+{% load i18n unfold static %}
+{% block title %}{{ news.title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+{% block content %}
+    <style>
+        .news-detail { margin: 0 auto; max-width: 54rem; padding: 0 1rem 3rem; }
+        .news-detail__toolbar { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: space-between; margin-bottom: 1.5rem; }
+        .news-detail__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+        .news-detail__article { background: var(--color-base-50, #fff); border: 1px solid var(--color-base-200, #e5e7eb); border-radius: 1rem; box-shadow: 0 16px 44px rgba(15, 23, 42, .08); overflow: hidden; }
+        .dark .news-detail__article { background: var(--color-base-900, #111827); border-color: var(--color-base-700, #374151); box-shadow: 0 16px 44px rgba(0, 0, 0, .22); }
+        .news-detail__hero { background: var(--color-base-100, #f3f4f6); height: min(28rem, 52vw); min-height: 15rem; object-fit: cover; width: 100%; }
+        .news-detail__content { padding: clamp(1.4rem, 4vw, 3rem); }
+        .news-detail__meta { display: flex; flex-wrap: wrap; font-size: .84rem; gap: .5rem 1rem; opacity: .68; }
+        .news-detail h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 760; letter-spacing: -.04em; line-height: 1.08; margin: .8rem 0 1.5rem; }
+        .news-detail__body { font-size: 1.05rem; line-height: 1.8; overflow-wrap: anywhere; }
+        .news-detail__body img { border-radius: .75rem; height: auto; max-width: 100%; }
+        .news-detail__body a { color: var(--color-primary-600, #7c3aed); text-decoration: underline; }
+        .news-detail__gallery { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); margin-top: 2rem; }
+        .news-detail__gallery img { aspect-ratio: 4 / 3; border-radius: .7rem; cursor: zoom-in; object-fit: cover; width: 100%; }
+        .news-detail__footer { align-items: center; border-top: 1px solid var(--color-base-200, #e5e7eb); display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-top: 2rem; padding-top: 1.25rem; }
+        .dark .news-detail__footer { border-color: var(--color-base-700, #374151); }
+        .news-detail__button { border: 1px solid var(--color-base-300, #d1d5db); border-radius: .6rem; color: inherit; cursor: pointer; font-size: .88rem; padding: .5rem .9rem; text-decoration: none; }
+        .news-detail__button--primary { background: var(--color-primary-600, #7c3aed); border-color: transparent; color: #fff; }
+        .news-detail__button:disabled { opacity: .55; }
+        @media (max-width: 640px) { .news-detail { padding-inline: 0; } .news-detail__toolbar { padding-inline: .25rem; } }
+    </style>
+    <div class="news-detail" data-read-url="{% url 'admin:core_staffnews_mark_read' news.pk %}">
+        <div class="news-detail__toolbar">
+            {% url 'staff_news_list' as news_list_url %}
+            {% component "unfold/components/button.html" with href=news_list_url variant="secondary" icon="arrow_back" %}
+                К новостям
+            {% endcomponent %}
+            <div class="news-detail__actions">
+                {% if can_change_staff_news %}
+                    {% url 'admin:core_staffnews_change' news.pk as edit_url %}
+                    {% component "unfold/components/button.html" with href=edit_url variant="secondary" icon="edit" %}
+                        Редактировать
+                    {% endcomponent %}
+                {% endif %}
+            </div>
+        </div>
+        <article class="news-detail__article">
+            {% with cover=news.images.all.0 %}
+                {% if cover %}<img class="news-detail__hero" src="{{ cover.image.url }}" alt="">{% endif %}
+            {% endwith %}
+            <div class="news-detail__content">
+                <div class="news-detail__meta">
+                    <time>{{ news.sent_at|date:'d.m.Y H:i' }}</time>
+                    {% if news.created_by %}<span>Автор: {{ news.created_by.get_full_name|default:news.created_by.username }}</span>{% endif %}
+                </div>
+                <h1>{{ news.title }}</h1>
+                <div class="news-detail__body">{{ news.body|safe }}</div>
+                {% if news.images.all|length > 1 %}
+                    <div class="news-detail__gallery js-gallery">
+                        {% for image_row in news.images.all %}
+                            {% if not forloop.first %}
+                                <img src="{{ image_row.image.url }}" alt="" loading="lazy">
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <div class="news-detail__footer">
+                    <div>{% if news.url %}<a class="news-detail__button news-detail__button--primary"
+                                             href="{{ news.url }}">Открыть ссылку</a>{% endif %}</div>
+                    {% if not news.is_read %}<button class="news-detail__button"
+                                                     type="button"
+                                                     data-role="mark-read">Отметить прочитанным</button>{% endif %}
+                </div>
+            </div>
+        </article>
+    </div>
+    {% include "admin/includes/image_lightbox.html" %}
+    <script>
+    (function () {
+        'use strict';
+        var button = document.querySelector('[data-role="mark-read"]');
+        if (!button) return;
+        function getCookie(name) {
+            var match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
+            return match ? decodeURIComponent(match[2]) : '';
+        }
+        button.addEventListener('click', function () {
+            button.disabled = true;
+            fetch(document.querySelector('.news-detail').dataset.readUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': getCookie('csrftoken') } })
+                .then(function (response) { if (!response.ok) throw new Error('mark-read failed'); button.remove(); })
+                .catch(function () { button.disabled = false; });
+        });
+    })();
+    </script>
+{% endblock %}

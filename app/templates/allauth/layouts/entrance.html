@@ -1,0 +1,25 @@
+{% extends "allauth/layouts/base.html" %}
+{% load allauth static %}
+{% block header %}{% endblock %}
+{% block body %}
+    <main id="content" class="allauth-entrance">
+        <div class="allauth-entrance-inner">
+            <a href="{% url 'index' %}" class="allauth-entrance-brand">
+                <img src="{% static 'img/logo_black_green.svg' %}"
+                     alt="ДВИГ.РУ"
+                     class="allauth-logo allauth-logo-light">
+                <img src="{% static 'img/logo_white_green.svg' %}" alt="ДВИГ.РУ" class="allauth-logo allauth-logo-dark">
+            </a>
+            {% if messages %}
+                <div class="allauth-messages">
+                    {% for message in messages %}
+                        {% element alert level=message.tags %}{% slot message %}{{ message }}{% endslot %}{% endelement %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <section class="allauth-card allauth-entrance-card">
+                {% block content %}{% endblock %}
+            </section>
+        </div>
+    </main>
+{% endblock %}

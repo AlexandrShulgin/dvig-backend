@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Контракт единого WebSocket API чатов ДВИГ.РУ">
+        <title>ДВИГ.РУ Chat WebSocket API</title>
+        <style>
+            :root { color-scheme: light dark; font-family: Inter, system-ui, sans-serif; }
+            body { margin: 0; background: #111827; color: #e5e7eb; }
+            main { max-width: 1040px; margin: auto; padding: 40px 24px 80px; }
+            h1, h2, h3 { color: #fff; }
+            h1 { margin-bottom: 8px; }
+            h2 { margin-top: 40px; border-bottom: 1px solid #374151; padding-bottom: 10px; }
+            p, li { line-height: 1.6; }
+            a { color: #6ee7b7; }
+            code { font-family: ui-monospace, monospace; }
+            pre { overflow-x: auto; padding: 16px; border: 1px solid #374151; border-radius: 8px; background: #030712; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { padding: 10px; border: 1px solid #374151; text-align: left; vertical-align: top; }
+            th { background: #1f2937; }
+            .method { display: inline-block; padding: 4px 8px; border-radius: 5px; background: #065f46; font-weight: 700; }
+            .muted { color: #9ca3af; }
+        </style>
+    </head>
+    <body>
+        <main>
+            <p><a href="{% url 'dvig:openapi-view' %}">← Основная OpenAPI-документация</a></p>
+            <h1>Chat WebSocket API</h1>
+            <p class="muted">Версия 1 · единое realtime-подключение пользователя</p>
+
+            <h2>Подключение</h2>
+            <p><span class="method">WS</span> <code>/ws/chat/</code></p>
+            <p>Аутентификация выполняется сессионными cookies Django. Для одного клиента достаточно одного подключения независимо от количества чатов.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Close code</th>
+                        <th>Причина</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>4001</code></td>
+                        <td>Пользователь не аутентифицирован</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Клиент → сервер</h2>
+            <p>Каждая команда содержит только <code>type</code> и положительный целочисленный <code>room_id</code>.</p>
+
+            <h3><code>typing.start</code> / <code>typing.stop</code></h3>
+            <p>Сервер проверяет доступ к комнате и сам определяет получателей. Повтор одного состояния не рассылается; начало ввода в другой комнате автоматически завершает предыдущее.</p>
+            <p>Через 5 секунд после <code>typing.start</code> сервер автоматически отправляет <code>is_typing: false</code>. Повторный <code>typing.start</code> обновляет таймер. Фронтенд всё равно должен отправлять <code>typing.stop</code> сразу после окончания ввода.</p>
+            <pre><code>{"type":"typing.start","room_id":7}
+{"type":"typing.stop","room_id":7}</code></pre>
+
+            <h2>Сервер → клиент</h2>
+
+            <h3><code>chat.message</code></h3>
+            <p>Новое или обновлённое сообщение любой доступной комнаты.</p>
+            <pre><code>{
+  "type": "chat.message",
+  "event": "message.created",
+  "id": 42,
+  "message_id": 42,
+  "room_id": 7,
+  "sender_id": 3,
+  "sender_name": "Иван Петров",
+  "sender_role": "seller",
+  "text": "Добрый день!",
+  "position": 42,
+  "created_at": "2026-08-22T10:00:00Z",
+  "kind": "user",
+  "message_type": "",
+  "reply_to": null,
+  "attachments": []
+}</code></pre>
+            <p><code>event</code>: <code>message.created</code> или <code>message.updated</code>. Клиент делает upsert по <code>message_id</code>.</p>
+
+            <h3><code>chat.room.read</code></h3>
+            <pre><code>{"type":"chat.room.read","room_id":7,"reader_role":"customer","position":42}</code></pre>
+            <p>У покупателя и продавца отдельные отметки. Сотрудники продавца используют общую отметку seller. У поддержки нет отметки и счётчика непрочитанных. Системные уведомления не считаются непрочитанными.</p>
+            <p>POST /api/chat/rooms/{room_id}/read?last_message_id=42 отмечает историю до показанного сообщения включительно. Без параметра отмечается вся текущая история. Событие приходит после коммита всем устройствам участников, включая читателя. Применяйте max текущей и полученной позиции указанной стороны: события могут прийти не по порядку. Новые сообщения с большей позицией остаются непрочитанными.</p>
+            <p>Список комнат и история возвращают read_positions с полями customer и seller. REST-снимки тоже объединяйте через max. У сообщения нет read_at или массива read_receipts; время и конкретный читатель не хранятся.</p>
+            <p>Все сообщения имеют уникальный ID и поле kind: user или system. У системного сообщения sender_id и sender_name равны null. Для сортировки используйте position, для upsert — id. Новые сообщения приходят также на устройства автора.</p>
+            <p>Для следующей страницы передавайте next_before_id как before_id. После обновления схемы очистите кеш истории: системные сообщения получили новые ID.</p>
+
+            <h3><code>chat.room.deleted</code></h3>
+            <pre><code>{"type":"chat.room.deleted","room_id":7,"is_active":false}</code></pre>
+            <p>Приходит после удаления диалога через <code>DELETE /api/chat/rooms/{room_id}</code> во все соединения участников, включая инициатора и его другие устройства. Удалите комнату из списка и закреплений, закройте экран диалога и сбросьте typing. История сохраняется на сервере, но комната больше недоступна через API. Событие публикуется только после успешного коммита транзакции.</p>
+
+            <h3><code>chat.typing</code></h3>
+            <p>Приходит для любой комнаты, поэтому индикатор можно показывать и в общем списке чатов.</p>
+            <pre><code>{
+  "type": "chat.typing",
+  "room_id": 7,
+  "user_id": 3,
+  "user_name": "Иван Петров",
+  "connection_id": "channel-id",
+  "is_typing": true
+}</code></pre>
+
+            <h3><code>chat.presence</code></h3>
+            <pre><code>{
+  "type": "chat.presence",
+  "user_id": 3,
+  "user_name": "Иван Петров",
+  "connection_id": "channel-id",
+  "is_online": true
+}</code></pre>
+            <p>Presence глобален для доступных контактов и отправляется автоматически. После подключения сервер присылает snapshot уже находящихся online контактов. Пользователь online, пока существует хотя бы один online <code>connection_id</code>.</p>
+
+            <h3><code>chat.error</code></h3>
+            <pre><code>{
+  "type": "chat.error",
+  "code": "room_unavailable",
+  "message": "Комната не найдена или недоступна",
+  "room_id": 7
+}</code></pre>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Код</th>
+                        <th>Когда приходит</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>invalid_payload</code></td>
+                        <td>Неверные поля или тип <code>room_id</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>unsupported_event</code></td>
+                        <td>Неизвестный <code>type</code></td>
+                    </tr>
+                    <tr>
+                        <td><code>room_unavailable</code></td>
+                        <td>Комната не существует или недоступна пользователю</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2>Жизненный цикл клиента</h2>
+            <ol>
+                <li>Открыть одно соединение <code>/ws/chat/</code> после авторизации.</li>
+                <li>Показывать входящие сообщения, typing и presence из этого соединения во всём списке чатов.</li>
+                <li>При начале и окончании ввода отправлять <code>typing.start</code> и <code>typing.stop</code>.</li>
+                <li>Текст и вложения отправлять через REST API.</li>
+                <li>После reconnect presence snapshot восстановится автоматически.</li>
+            </ol>
+        </main>
+    </body>
+</html>

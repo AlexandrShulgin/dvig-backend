@@ -1,0 +1,53 @@
+{% extends "admin/base_site.html" %}
+{% load humanize unfold %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-6 w-full">
+        <div>
+            <h1 class="font-semibold text-xl text-font-important-light dark:text-font-important-dark">{{ title }}</h1>
+            <p class="mt-2 text-sm text-base-500">Текущий снимок базы. Одна позиция — одна карточка каталога; несколько складов не увеличивают количество товаров. Итоги городов и поставщиков нельзя складывать: одна карточка может встречаться в нескольких строках.</p>
+        </div>
+        <form method="get" novalidate class="flex flex-wrap items-end gap-4">
+            <div>{% include "unfold/helpers/field.html" with field=filter_form.supplier %}</div>
+            {% component "unfold/components/button.html" with submit=1 icon="filter_alt" %}Применить{% endcomponent %}
+            {% if request.GET %}<a href="{{ request.path }}" class="text-primary-600 text-sm">Сбросить</a>{% endif %}
+        </form>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {% for card in cards %}
+                {% component "unfold/components/card.html" %}
+                    <div class="text-sm text-base-500">{{ card.title }}</div>
+                    <div class="font-semibold mt-2 text-2xl">{{ card.value|intcomma }}</div>
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+        <p class="text-sm text-base-500">Первые четыре показателя охватывают весь каталог, включая товары собственных продавцов, и не зависят от фильтра. «Без фото» — нет активного изображения с непустым файлом. Наличие — активный товар на активном складе со свободным остатком после резервов.</p>
+        {% component "unfold/components/card.html" with title="Сводка поставщиков" %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-base-500">
+                            <th class="p-3">Поставщик</th>
+                            <th class="p-3">Загружено</th>
+                            <th class="p-3">Активных</th>
+                            <th class="p-3">Связано с каталогом</th>
+                            <th class="p-3">Нет сведений о фото</th>
+                            <th class="p-3">Уникальных в каталоге</th>
+                            <th class="p-3">Из них без фото</th>
+                            <th class="p-3">В наличии в каталоге</th>
+                            <th class="p-3">Из них без фото</th>
+                            <th class="p-3">Складов с наличием</th>
+                        </tr>
+                    </thead>
+                    <tbody>{% for row in suppliers %}<tr class="border-t border-base-200 dark:border-base-800"><td class="p-3 font-medium">{{ row.name }}</td><td class="p-3">{{ row.total|intcomma }}</td><td class="p-3">{{ row.active|intcomma }}</td><td class="p-3">{{ row.linked|intcomma }}</td><td class="p-3">{{ row.source_without_photo|intcomma }}</td><td class="p-3">{{ row.published|intcomma }}</td><td class="p-3">{{ row.published_without_photo|intcomma }}</td><td class="p-3">{{ row.products|intcomma }}</td><td class="p-3">{{ row.without_photo|intcomma }}</td><td class="p-3">{{ row.warehouses|intcomma }}</td></tr>{% empty %}<tr><td colspan="10" class="p-3 text-base-500">Нет поставщиков</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+            <p class="mt-3 text-xs text-base-500">Загруженные карточки считаются в базе каждого поставщика, включая неактивные. Связано с каталогом — число карточек поставщика со ссылкой на товар. Сведения о фото — ссылки поставщика, загруженные фото ForumAuto или заявленное количество JapanCar; это не подтверждение публикации фото в каталоге.</p>
+        {% endcomponent %}
+        {% component "unfold/components/card.html" with title="Уникальные позиции в наличии по городам" %}
+            <p class="mb-3 text-sm text-base-500">Город филиала склада. Склады без привязки к городу учитываются отдельно. Таблица показывает опубликованный каталог выбранных поставщиков.</p>
+            {% include "admin/suppliers/statistics_cities.html" with rows=cities show_supplier=False %}
+        {% endcomponent %}
+        {% component "unfold/components/card.html" with title="Поставщики в каждом городе" %}
+            {% include "admin/suppliers/statistics_cities.html" with rows=city_suppliers show_supplier=True %}
+        {% endcomponent %}
+    </div>
+{% endblock %}

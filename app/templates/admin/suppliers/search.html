@@ -1,0 +1,168 @@
+{% extends "unfold/layouts/base_simple.html" %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    <div class="w-full">
+        <div class="mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="mt-2 text-sm text-base-500">Поиск напрямую у поставщиков, без каталога</p>
+        </div>
+
+        <form method="get" class="flex flex-col gap-3 mb-6 sm:flex-row" role="search">
+            <div class="grow">
+                <label class="block mb-2 text-sm font-medium" for="id_query">{{ form.query.label }}</label>
+                <input id="id_query"
+                       name="query"
+                       value="{{ form.query.value|default:'' }}"
+                       minlength="2"
+                       maxlength="64"
+                       placeholder="Например, 0451103316"
+                       autofocus
+                       required
+                       class="border border-base-200 bg-white font-medium min-w-20 px-3 py-2 rounded-default shadow-xs text-font-default-light w-full focus:border-primary-600 focus:outline-2 focus:outline-primary-200 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:focus:outline-primary-500/20">
+                {% for error in form.query.errors %}<p class="mt-1 text-sm text-red-600">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="sm:w-64">
+                <label class="block mb-2 text-sm font-medium" for="id_sort">Сортировка</label>
+                <select id="id_sort"
+                        name="sort"
+                        class="border border-base-200 bg-white px-3 py-2 rounded-default shadow-xs w-full dark:bg-base-900 dark:border-base-700">
+                    {% for value, label in sort_choices %}
+                        <option value="{{ value }}"
+                                {% if current_sort == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit"
+                    class="bg-primary-600 border border-transparent font-medium px-4 py-2 rounded-default text-white self-end hover:bg-primary-700">
+                Найти
+            </button>
+        </form>
+
+        {% if searched %}
+            <div class="flex flex-wrap gap-2 mb-4">
+                {% for status in statuses %}
+                    <span class="border rounded-default px-3 py-1.5 text-sm
+                                 {% if status.state == 'ok' %}border-green-300 bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300
+                                 {% elif status.state == 'empty' %}border-base-200 bg-base-50 text-base-500 dark:bg-base-900 dark:border-base-700
+                                 {% elif status.state == 'disabled' %}border-orange-300 bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300
+                                 {% else %}border-red-300 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300{% endif %}"
+                          title="{{ status.message|default:'' }}">
+                        {{ status.name }}:
+                        {% if status.state == "ok" %}{{ status.count }}
+                        {% elif status.state == "empty" %}ничего не найдено
+                        {% elif status.state == "disabled" %}не настроен
+                {% else %}ошибка{% endif %}
+                    </span>
+                {% endfor %}
+            </div>
+
+            <p class="mb-5 text-sm text-base-500">Найдено товаров: {{ product_count }}, вариантов поставки: {{ offer_count }}.</p>
+            {% for section in sections %}
+                <div class="mb-7">
+                    <div class="mb-3">
+                        <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">{{ section.title }}</h2>
+                        <p class="mt-1 text-sm text-base-500">{{ section.description }}</p>
+                    </div>
+                    <div class="flex flex-col gap-4">
+                        {% for supplier in section.suppliers %}
+                            <details {% if section.exact %}open{% endif %}
+                                     class="border border-base-200 rounded-default bg-base-50 overflow-hidden dark:bg-base-950 dark:border-base-800">
+                                <summary class="cursor-pointer px-4 py-3 hover:bg-base-100 dark:hover:bg-base-900">
+                                    <span class="ml-2 font-semibold text-base">{{ supplier.name }}</span>
+                                    <span class="float-right text-xs text-base-500">{{ supplier.groups|length }} товаров · {{ supplier.offer_count }} вариантов</span>
+                                </summary>
+                                <div class="flex flex-col gap-3 p-3">
+                                    {% for group in supplier.groups %}
+                                        <article class="border border-base-200 rounded-default bg-white overflow-hidden dark:bg-base-900 dark:border-base-800">
+                                            <div class="grid items-start gap-3 p-4 md:grid-cols-2 lg:grid-cols-6 {% if group.exact %}bg-green-50/50 dark:bg-green-950/20{% endif %}">
+                                                <div>
+                                                    <div class="text-xs text-base-500">Бренд / артикул</div>
+                                                    <div class="font-semibold">{{ group.brand }} {{ group.article }}</div>
+                                                </div>
+                                                <div>
+                                                    <div class="text-xs text-base-500">Связь с запросом</div>
+                                                    <span class="inline-block rounded-default px-2 py-1 text-xs font-medium {% if group.exact %}bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300{% else %}bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300{% endif %}">
+                                                        {{ group.relation }}
+                                                    </span>
+                                                    {% if not group.exact %}<div class="mt-1 text-xs text-base-500">по {{ group.query }}</div>{% endif %}
+                                                </div>
+                                                <div class="lg:col-span-2">
+                                                    <div class="text-xs text-base-500">Наименование</div>
+                                                    <div>{{ group.name|default:'—' }}</div>
+                                                </div>
+                                                <div>
+                                                    <div class="text-xs text-base-500">Варианты поставки</div>
+                                                    <div class="text-sm">{{ group.offer_count }} всего · {{ group.available_count }} с остатком</div>
+                                                    <div class="text-xs text-base-500">{{ group.warehouse_count }} фактических складов</div>
+                                                </div>
+                                                <div class="flex flex-col items-start gap-2 lg:items-end">
+                                                    <div class="text-xs text-base-500">Цена от</div>
+                                                    <div class="font-semibold whitespace-nowrap">
+                                                        {% if group.min_price is not None %}{{ group.min_price|floatformat:2 }} ₽{% else %}—{% endif %}
+                                                    </div>
+                                                    {% if group.supplier_url %}
+                                                        <a href="{{ group.supplier_url }}"
+                                                           target="_blank"
+                                                           rel="noopener"
+                                                           class="border border-primary-600 rounded-default px-3 py-1.5 text-sm font-medium text-primary-600 whitespace-nowrap dark:text-primary-400">У поставщика ↗</a>
+                                                    {% endif %}
+                                                    {% if group.catalog_url %}
+                                                        <a href="{{ group.catalog_url }}"
+                                                           target="_blank"
+                                                           rel="noopener"
+                                                           class="text-sm font-medium text-primary-600 whitespace-nowrap dark:text-primary-400">В каталоге DVIG ↗</a>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <details {% if group.offer_count <= 3 %}open{% endif %}
+                                                     class="border-t border-base-200 dark:border-base-800">
+                                                <summary class="cursor-pointer px-4 py-3 text-sm font-medium hover:bg-base-50 dark:hover:bg-base-800">
+                                                    Варианты поставки
+                                                </summary>
+                                                <div class="overflow-x-auto">
+                                                    <table class="w-full">
+                                                        <thead class="bg-base-50 dark:bg-base-800">
+                                                            <tr>
+                                                                <th class="px-4 py-2 text-left text-xs">Фактический склад</th>
+                                                                <th class="px-4 py-2 text-right text-xs">Остаток</th>
+                                                                <th class="px-4 py-2 text-left text-xs">Ожидаемая доставка</th>
+                                                                <th class="px-4 py-2 text-right text-xs">Цена</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody class="divide-y divide-base-200 dark:divide-base-800">
+                                                            {% for offer in group.offers %}
+                                                                <tr>
+                                                                    <td class="px-4 py-2 text-sm">{{ offer.warehouse|default:'Не указан' }}</td>
+                                                                    <td class="px-4 py-2 text-sm text-right">{{ offer.stock }}</td>
+                                                                    <td class="px-4 py-2 text-sm">{{ offer.delivery|default:'—' }}</td>
+                                                                    <td class="px-4 py-2 text-sm text-right font-semibold whitespace-nowrap">
+                                                                        {% if offer.price is not None %}{{ offer.price|floatformat:2 }} ₽{% else %}—{% endif %}
+                                                                    </td>
+                                                                </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </details>
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="border border-base-200 rounded-default px-3 py-8 text-center text-base-500 dark:border-base-800">
+                    Предложений не найдено
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<div {% if alert_id %}id="{{ alert_id }}"{% endif %}
+     role="alert"
+     class="flex items-start gap-3 rounded-default border px-4 py-3 text-sm {% if variant == 'success' %}border-green-300 bg-green-100 text-green-800 dark:border-green-700 dark:bg-green-500/20 dark:text-green-300 {% elif variant == 'error' %}border-red-300 bg-red-100 text-red-800 dark:border-red-700 dark:bg-red-500/20 dark:text-red-300 {% elif variant == 'warning' %}border-orange-300 bg-orange-100 text-orange-900 dark:border-orange-700 dark:bg-orange-500/20 dark:text-orange-200 {% else %}border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-700 dark:bg-blue-500/20 dark:text-blue-300{% endif %} {{ extra_class }}">
+    <span class="material-symbols-outlined mt-0.5 shrink-0" aria-hidden="true">
+        {% if icon %}{{ icon }}{% elif variant == "success" %}check_circle{% elif variant == "error" %}error{% elif variant == "warning" %}warning{% else %}info{% endif %}
+    </span>
+    <div class="min-w-0 leading-relaxed">
+        {% if title %}<div class="font-semibold">{{ title }}</div>{% endif %}
+        <div{% if title %} class="mt-1"{% endif %}>{{ message }}</div>
+    </div>
+</div>

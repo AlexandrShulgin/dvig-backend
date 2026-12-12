@@ -1,0 +1,853 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: dvig-backend\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14) ? 2 : 3);\n"
+
+msgid "Select record"
+msgstr "Выберите запись"
+
+msgid "Select action"
+msgstr "Выберите действие"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "Default"
+msgstr "По умолчанию"
+
+msgid "Code"
+msgstr "Код"
+
+msgid "Current file"
+msgstr "Текущий файл"
+
+msgid "Reset to default"
+msgstr "Сбросить до значения по умолчанию"
+
+msgid "All"
+msgstr "Все"
+
+#, python-format
+msgid " By %(filter_title)s "
+msgstr " По %(filter_title)s "
+
+msgid "From"
+msgstr "От"
+
+msgid "To"
+msgstr "До"
+
+msgid "Date from"
+msgstr "Дата от"
+
+msgid "Date to"
+msgstr "Дата до"
+
+msgid "Not enough data."
+msgstr "Недостаточно данных."
+
+msgid "Add new item"
+msgstr "Добавить элемент"
+
+msgid "Paragraph"
+msgstr "Абзац"
+
+msgid "Underlined"
+msgstr "Подчёркивание"
+
+msgid "Bold"
+msgstr "Полужирный"
+
+msgid "Italic"
+msgstr "Курсив"
+
+msgid "Strike"
+msgstr "Зачёркивание"
+
+msgid "Link"
+msgstr "Ссылка"
+
+msgid "Heading"
+msgstr "Заголовок"
+
+msgid "Quote"
+msgstr "Цитата"
+
+msgid "Unordered list"
+msgstr "Маркированный список"
+
+msgid "Ordered list"
+msgstr "Нумерованный список"
+
+msgid "Indent increase"
+msgstr "Увеличить отступ"
+
+msgid "Indent decrease"
+msgstr "Уменьшить отступ"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Redo"
+msgstr "Повторить"
+
+msgid "Enter an URL"
+msgstr "Введите URL"
+
+msgid "Unlink"
+msgstr "Удалить ссылку"
+
+msgid "Object"
+msgstr "Объект"
+
+msgid "Group"
+msgstr "Группа"
+
+msgid "User"
+msgstr "Пользователь"
+
+msgid "Edit"
+msgstr "Редактировать"
+
+msgid "Manage group"
+msgstr "Управление группой"
+
+msgid "Manage user"
+msgstr "Управление пользователем"
+
+msgctxt "verb"
+msgid "impersonate"
+msgstr "Войти от имени"
+
+#, python-format
+msgid "impersonate %(username)s"
+msgstr "Войти от имени %(username)s"
+
+#, python-format
+msgid "You are currently working on behalf of <em>%(user)s</em>."
+msgstr "Вы работаете от имени <em>%(user)s</em>."
+
+msgid "stop impersonating"
+msgstr "Выйти из режима подмены"
+
+msgid "hide warning"
+msgstr "Скрыть предупреждение"
+
+msgid "Select format"
+msgstr "Выберите формат"
+
+msgid "Export"
+msgstr "Экспорт"
+
+msgid "Import"
+msgstr "Импорт"
+
+#, python-format
+msgid ""
+"\n"
+"                    Export %(len)s selected item.\n"
+"                "
+msgid_plural ""
+"\n"
+"                    Export %(len)s selected items.\n"
+"                "
+msgstr[0] ""
+"\n"
+"Экспортировать %(len)s выбранный элемент."
+msgstr[1] ""
+"\n"
+"Экспортировать %(len)s выбранных элемента."
+msgstr[2] ""
+"\n"
+"Экспортировать %(len)s выбранных элементов."
+msgstr[3] ""
+"\n"
+"Экспортировать %(len)s выбранных элементов."
+
+msgid "This exporter will export the following fields"
+msgstr "Будут экспортированы следующие поля"
+
+msgid "Submit"
+msgstr "Отправить"
+
+msgid ""
+"Below is a preview of data to be imported. If you are satisfied with the "
+"results, click 'Confirm import'"
+msgstr ""
+"Ниже показан предварительный просмотр данных для импорта. Если результат вас "
+"устраивает, нажмите «Подтвердить импорт»."
+
+msgid "Confirm import"
+msgstr "Подтвердить импорт"
+
+msgid "Line number"
+msgstr "Номер строки"
+
+msgid "View traceback"
+msgstr "Показать трассировку"
+
+msgid "New"
+msgstr "Новый"
+
+msgid "Skipped"
+msgstr "Пропущено"
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Some rows failed to validate"
+msgstr "Некоторые строки не прошли проверку"
+
+msgid ""
+"Please correct these errors in your data where possible, then reupload it "
+"using the form above."
+msgstr ""
+"Исправьте ошибки в данных, где это возможно, затем повторно загрузите файл с "
+"помощью формы выше."
+
+msgid "Row"
+msgstr "Строка"
+
+msgid "Non field specific"
+msgstr "Не относится к конкретному полю"
+
+msgid "This exporter will export the following fields: "
+msgstr "Будут экспортированы следующие поля: "
+
+msgid "This importer will import the following fields: "
+msgstr "Будут импортированы следующие поля: "
+
+#, python-format
+msgid "%(class_name)s %(instance)s"
+msgstr "%(class_name)s %(instance)s"
+
+#, python-format
+msgid ""
+"Deleting %(class_name)s %(instance)s would require deleting the following "
+"protected related objects: %(related_objects)s"
+msgstr ""
+"Удаление %(class_name)s %(instance)s потребует удаления следующих защищённых "
+"связанных объектов: %(related_objects)s"
+
+msgid ""
+"Choose a date from the list below to revert to a previous version of this "
+"object"
+msgstr ""
+"Выберите дату из списка ниже, чтобы восстановить предыдущую версию объекта"
+
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "запись"
+msgstr[1] "записи"
+msgstr[2] "записей"
+msgstr[3] "записей"
+
+msgid "This object doesn't have a change history."
+msgstr "У этого объекта нет истории изменений."
+
+msgid ""
+"Press the 'Revert' button below to revert to this version of the object."
+msgstr "Нажмите кнопку «Восстановить» ниже, чтобы вернуть эту версию объекта."
+
+msgid "Press the 'Change History' button below to edit the history."
+msgstr ""
+"Нажмите кнопку «История изменений» ниже, чтобы отредактировать историю."
+
+msgid "Date/time"
+msgstr "Дата и время"
+
+msgid "Changed by"
+msgstr "Кем изменено"
+
+msgid "Comment"
+msgstr "Комментарий"
+
+msgid "Change reason"
+msgstr "Причина изменения"
+
+msgid "Changes"
+msgstr "Изменения"
+
+msgid "Field"
+msgstr "Поле"
+
+msgid "Old value"
+msgstr "Старое значение"
+
+msgid "New value"
+msgstr "Новое значение"
+
+msgid "Revert"
+msgstr "Восстановить"
+
+msgid "Change History"
+msgstr "История изменений"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Select action to run"
+msgstr "Выберите действие для выполнения"
+
+msgid ""
+"Raw passwords are not stored, so there is no way to see this user’s "
+"password, but you can change the password using <a href=\"{}\" class=\"text-"
+"primary-600 dark:text-primary-500\">this form</a>."
+msgstr ""
+"Пароли в открытом виде не хранятся, поэтому посмотреть пароль этого "
+"пользователя невозможно. Изменить пароль можно с помощью <a href=\"{}\" "
+"class=\"text-primary-600 dark:text-primary-500\">этой формы</a>."
+
+msgid ""
+"Items must be selected in order to perform actions on them. No items have "
+"been changed."
+msgstr ""
+"Для выполнения действия необходимо выбрать элементы. Ни один элемент не был "
+"изменён."
+
+msgid "Dataset not found. No action performed."
+msgstr "Набор данных не найден. Действие не выполнено."
+
+msgid "Select value"
+msgstr "Выберите значение"
+
+#, python-brace-format
+msgid ""
+"Field <strong class=\"font-semibold\">{field_name}</strong> is not an "
+"autocomplete field. Please add it to the `autocomplete_fields` list."
+msgstr ""
+"Поле <strong class=\"font-semibold\">{field_name}</strong> не является полем "
+"автодополнения. Добавьте его в список `autocomplete_fields`."
+
+msgid "You can not create nested object without parent"
+msgstr "Нельзя создать вложенный объект без родительского"
+
+msgid "Run the selected action"
+msgstr "Выполнить выбранное действие"
+
+msgid "Run"
+msgstr "Выполнить"
+
+msgid "Click here to select the objects across all pages"
+msgstr "Нажмите здесь, чтобы выбрать объекты на всех страницах"
+
+#, python-format
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "Выбрать все %(total_count)s %(module_name)s"
+
+msgid "Clear selection"
+msgstr "Снять выделение"
+
+msgid "Django site admin"
+msgstr "Администрирование сайта Django"
+
+#, python-format
+msgid "Models in the %(name)s application"
+msgstr "Модели приложения %(name)s"
+
+msgid "You don’t have permission to view or edit anything."
+msgstr "У вас нет прав для просмотра или редактирования."
+
+msgid "After you've created a user, you’ll be able to edit more user options."
+msgstr ""
+"После создания пользователя вы сможете изменить дополнительные параметры."
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "Введите новый пароль для пользователя <strong>%(username)s</strong>."
+
+msgid "Change password"
+msgstr "Изменить пароль"
+
+msgid "History"
+msgstr "История"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:"
+msgstr ""
+"Удаление объекта %(object_name)s «%(escaped_object)s» приведёт к удалению "
+"связанных объектов, но у вашей учётной записи нет прав на удаление объектов "
+"следующих типов:"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
+"following protected related objects:"
+msgstr ""
+"Удаление объекта %(object_name)s «%(escaped_object)s» потребует удаления "
+"следующих защищённых связанных объектов:"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"Вы уверены, что хотите удалить объект %(object_name)s «%(escaped_object)s»? "
+"Следующие связанные элементы также будут удалены:"
+
+msgid "Objects"
+msgstr "Объекты"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"Удаление выбранных объектов %(objects_name)s приведёт к удалению связанных "
+"объектов, но у вашей учётной записи нет прав на удаление объектов следующих "
+"типов:"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"Удаление выбранных объектов %(objects_name)s потребует удаления следующих "
+"защищённых связанных объектов:"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:"
+msgstr ""
+"Вы уверены, что хотите удалить выбранные объекты %(objects_name)s? Все "
+"перечисленные объекты и связанные с ними элементы будут удалены:"
+
+msgid "Summary"
+msgstr "Сводка"
+
+#, python-format
+msgid ""
+"You are authenticated as %(username)s, but are not authorized to access this "
+"page. Would you like to login to a different account?"
+msgstr ""
+"Вы вошли как %(username)s, но у вас нет доступа к этой странице. Хотите "
+"войти под другой учётной записью?"
+
+msgid "Log in"
+msgstr "Войти"
+
+msgid "Forgotten your password or username?"
+msgstr "Забыли пароль или имя пользователя?"
+
+msgid "Action"
+msgstr "Действие"
+
+msgid ""
+"This object doesn’t have a change history. It probably wasn’t added via this "
+"admin site."
+msgstr ""
+"У этого объекта нет истории изменений. Вероятно, он был добавлен не через "
+"этот административный интерфейс."
+
+msgid "Show all"
+msgstr "Показать всё"
+
+msgid "Type to search"
+msgstr "Введите текст для поиска"
+
+msgid "Save and continue editing"
+msgstr "Сохранить и продолжить редактирование"
+
+msgid "Save and view"
+msgstr "Сохранить и просмотреть"
+
+msgid "Save and add another"
+msgstr "Сохранить и добавить ещё один объект"
+
+msgid "Save as new"
+msgstr "Сохранить как новый объект"
+
+msgid "You have been successfully logged out from the administration"
+msgstr "Вы успешно вышли из административного интерфейса"
+
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Спасибо за время, проведённое сегодня на сайте."
+
+msgid "Log in again"
+msgstr "Войти снова"
+
+msgid "Your password was changed."
+msgstr "Ваш пароль был изменён."
+
+msgid ""
+"Please enter your old password, for security’s sake, and then enter your new "
+"password twice so we can verify you typed it in correctly."
+msgstr ""
+"В целях безопасности введите старый пароль, затем дважды введите новый "
+"пароль, чтобы исключить опечатку."
+
+msgid "No data"
+msgstr "Нет данных"
+
+msgid "View site"
+msgstr "Перейти на сайт"
+
+msgid "Log out"
+msgstr "Выйти"
+
+#, python-format
+msgid "Add %(name)s"
+msgstr "Добавить %(name)s"
+
+msgid "All applications"
+msgstr "Все приложения"
+
+msgid "View"
+msgstr "Просмотреть"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "True"
+msgstr "Да"
+
+msgid "False"
+msgstr "Нет"
+
+msgid "Apply Filters"
+msgstr "Применить фильтры"
+
+msgid "Hide counts"
+msgstr "Скрыть количество"
+
+msgid "Show counts"
+msgstr "Показать количество"
+
+msgid "Clear all filters"
+msgstr "Сбросить все фильтры"
+
+msgid "Filters"
+msgstr "Фильтры"
+
+msgid "Toggle sorting"
+msgstr "Переключить сортировку"
+
+msgid "Remove from sorting"
+msgstr "Убрать из сортировки"
+
+#, python-format
+msgid "Sorting priority: %(priority_number)s"
+msgstr "Приоритет сортировки: %(priority_number)s"
+
+msgid "Navigate"
+msgstr "Навигация"
+
+msgid "Select"
+msgstr "Выбрать"
+
+msgid "Recent searches"
+msgstr "Недавние поисковые запросы"
+
+msgid "Nothing matched your search"
+msgstr "По вашему запросу ничего не найдено"
+
+#, python-format
+msgid ""
+"\n"
+"            Found <span class=\"font-medium text-important\">%(counter)s</"
+"span> result in %(time)s seconds\n"
+"        "
+msgid_plural ""
+"\n"
+"            Found <span class=\"font-medium text-important\">%(counter)s</"
+"span> results in %(time)s seconds\n"
+"        "
+msgstr[0] ""
+"\n"
+"Найден <span class=\"font-medium text-important\">%(counter)s</span> "
+"результат за %(time)s с"
+msgstr[1] ""
+"\n"
+"Найдено <span class=\"font-medium text-important\">%(counter)s</span> "
+"результата за %(time)s с"
+msgstr[2] ""
+"\n"
+"Найдено <span class=\"font-medium text-important\">%(counter)s</span> "
+"результатов за %(time)s с"
+msgstr[3] ""
+"\n"
+"Найдено <span class=\"font-medium text-important\">%(counter)s</span> "
+"результатов за %(time)s с"
+
+msgid "No, take me back"
+msgstr "Нет, вернуться назад"
+
+msgid "Yes, I’m sure"
+msgstr "Да, я уверен"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Record picture"
+msgstr "Изображение записи"
+
+msgid "This item will be deleted."
+msgstr "Этот элемент будет удалён."
+
+msgid "Click to cancel"
+msgstr "Нажмите, чтобы отменить"
+
+msgid "No results found"
+msgstr "Результаты не найдены"
+
+msgid ""
+"This page yielded into no results. Create a new item or reset your filters."
+msgstr ""
+"На этой странице ничего не найдено. Создайте новый элемент или сбросьте "
+"фильтры."
+
+msgid "Reset filters"
+msgstr "Сбросить фильтры"
+
+msgid "Image preview"
+msgstr "Предпросмотр изображения"
+
+msgid "Click to download"
+msgstr "Нажмите, чтобы скачать"
+
+msgid "Go back"
+msgstr "Назад"
+
+msgid "Recent actions"
+msgstr "Последние действия"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "Исправьте ошибку ниже."
+msgstr[1] "Исправьте ошибки ниже."
+msgstr[2] "Исправьте ошибки ниже."
+msgstr[3] "Исправьте ошибки ниже."
+
+msgid "Previous"
+msgstr "Предыдущая"
+
+msgid "Next"
+msgstr "Следующая"
+
+msgid "Search apps and models..."
+msgstr "Поиск приложений и моделей..."
+
+msgid "Available shortcuts"
+msgstr "Доступные сочетания клавиш"
+
+msgid "Global shortcuts"
+msgstr "Глобальные сочетания клавиш"
+
+msgid "Open command tool"
+msgstr "Открыть палитру команд"
+
+msgid "Open shortcuts list"
+msgstr "Открыть список сочетаний клавиш"
+
+msgid "Toggle sidebar"
+msgstr "Переключить боковую панель"
+
+msgid "Toggle dark/light mode"
+msgstr "Переключить тёмную/светлую тему"
+
+msgid "Changelist shortcuts"
+msgstr "Сочетания клавиш списка объектов"
+
+msgid "Toggle filter"
+msgstr "Переключить фильтр"
+
+msgid "Create new record"
+msgstr "Создать запись"
+
+msgid "Command tool shortcuts"
+msgstr "Сочетания клавиш палитры команд"
+
+msgid "Open selection"
+msgstr "Открыть выбранное"
+
+msgid "Open selection in new tab"
+msgstr "Открыть выбранное в новой вкладке"
+
+msgid "Django administration"
+msgstr "Администрирование Django"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "General"
+msgstr "Общее"
+
+#, python-format
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "%(counter)s результат"
+msgstr[1] "%(counter)s результата"
+msgstr[2] "%(counter)s результатов"
+msgstr[3] "%(counter)s результатов"
+
+#, python-format
+msgid "%(full_result_count)s total"
+msgstr "Всего: %(full_result_count)s"
+
+msgid "Choose file to upload"
+msgstr "Выберите файл для загрузки"
+
+msgid "Toggle password visibility"
+msgstr "Показать или скрыть пароль"
+
+#, python-format
+msgid "Change selected %(model)s"
+msgstr "Изменить выбранный объект %(model)s"
+
+#, python-format
+msgid "Add another %(model)s"
+msgstr "Добавить ещё один объект %(model)s"
+
+#, python-format
+msgid "View selected %(model)s"
+msgstr "Просмотреть выбранный объект %(model)s"
+
+#, python-format
+msgid "Delete selected %(model)s"
+msgstr "Удалить выбранный объект %(model)s"
+
+msgid "Add row"
+msgstr "Добавить строку"
+
+msgid "Select all objects on this page for an action"
+msgstr "Выбрать все объекты на этой странице для выполнения действия"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Select currency"
+msgstr "Выберите валюту"
+
+msgid "session data"
+msgstr "Данные сессии"
+
+#: _dependencies/unfold/contrib/filters/admin/choice_filters.py:80
+#: _dependencies/unfold/contrib/filters/admin/choice_filters.py:88
+msgid "Yes"
+msgstr "Да"
+
+#: _dependencies/unfold/contrib/filters/admin/choice_filters.py:81
+#: _dependencies/unfold/contrib/filters/admin/choice_filters.py:89
+msgid "No"
+msgstr "Нет"
+
+#: _dependencies/unfold/contrib/filters/forms.py:285
+#: _dependencies/unfold/contrib/filters/forms.py:301
+#: _dependencies/unfold/widgets.py:594 _dependencies/unfold/widgets.py:639
+msgid "Time"
+msgstr "Время"
+
+#: _dependencies/unfold/contrib/guardian/templates/admin/guardian/model/change_form.html:8
+msgid "Object permissions"
+msgstr "Разрешения объекта"
+
+#: _dependencies/unfold/contrib/guardian/templates/admin/guardian/model/obj_perms_manage_group.html:20
+#: _dependencies/unfold/contrib/guardian/templates/admin/guardian/model/obj_perms_manage_user.html:21
+#: core/admin.py:359
+msgid "Permissions"
+msgstr "Разрешения"
+
+#: _dependencies/unfold/contrib/guardian/templates/unfold/guardian/group_form.html:7
+msgid "Group permissions"
+msgstr "Разрешения группы"
+
+#: _dependencies/unfold/contrib/guardian/templates/unfold/guardian/user_form.html:7
+msgid "User permissions"
+msgstr "Разрешения пользователя"
+
+#: _dependencies/unfold/contrib/import_export/templates/admin/import_export/import_preview.html:29
+#: _dependencies/unfold/templates/admin/submit_line.html:63
+msgid "Delete"
+msgstr "Удалить"
+
+#: _dependencies/unfold/contrib/inlines/admin.py:111
+msgid "and"
+msgstr "и"
+
+#: _dependencies/unfold/templates/admin/change_form_object_tools.html:12
+msgid "View on site"
+msgstr "Посмотреть на сайте"
+
+#: _dependencies/unfold/templates/admin/login.html:15
+msgid "Welcome back to"
+msgstr "С возвращением в"
+
+#: _dependencies/unfold/templates/unfold/helpers/app_list_default.html:35
+#: _dependencies/unfold/templates/unfold/helpers/edit_inline/inline_links.html:7
+msgid "Change"
+msgstr "Изменить"
+
+#: _dependencies/unfold/templates/unfold/helpers/boolean.html:4
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: _dependencies/unfold/templates/unfold/helpers/command_help.html:27
+#: _dependencies/unfold/templates/unfold/helpers/shortcuts.html:123
+msgid "Clear"
+msgstr "Очистить"
+
+#: _dependencies/unfold/templates/unfold/helpers/history.html:36
+msgid "Unknown content"
+msgstr "Неизвестное содержимое"
+
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch.html:9
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch_dropdown.html:16
+msgid "Light"
+msgstr "День"
+
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch.html:16
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch_dropdown.html:23
+msgid "Dark"
+msgstr "Ночь"
+
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch.html:23
+#: _dependencies/unfold/templates/unfold/helpers/theme_switch_dropdown.html:30
+msgid "System"
+msgstr "Система"
+
+#: _dependencies/unfold/templates/unfold/helpers/unauthenticated_header.html:6
+msgid "Return to site"
+msgstr "Вернуться на сайт"
+
+#: _dependencies/unfold/templatetags/unfold.py:783
+msgid "Welcome"
+msgstr "Добро пожаловать"
+
+#: core/admin.py:362
+msgid "Important dates"
+msgstr "Важные даты"
+
+#: templates/allauth/layouts/base.html:11
+msgid "Skip to main content"
+msgstr "Перейти к основному содержимому"
+
+#: templates/allauth/layouts/base.html:23
+msgid "Sign Out"
+msgstr "Выход"
+
+#: templates/allauth/layouts/base.html:25
+msgid "Sign In"
+msgstr "Войти"
+
+#~ msgid "Sign Up"
+#~ msgstr "Зарегистрироваться"

@@ -1,0 +1,18 @@
+{% load unfold %}
+<form method="post" {% if form.is_multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+    {% csrf_token %}
+    <div class="flex flex-col gap-6">
+        {% if form.non_field_errors %}
+            {% include "unfold/helpers/messages/error.html" with errors=form.non_field_errors %}
+        {% endif %}
+        <fieldset class="module relative">
+            {% include "unfold/helpers/inline_heading.html" with title=fieldset_title %}
+            <div class="border border-base-200 flex flex-col gap-4 p-4 rounded-b-default dark:border-base-800">
+                {% for field in form %}
+                    {% include "unfold/helpers/field.html" with field=field %}
+                {% endfor %}
+            </div>
+        </fieldset>
+        {% include "admin/common/action_buttons.html" with cancel_url=run_list_url %}
+    </div>
+</form>

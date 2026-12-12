@@ -1,0 +1,54 @@
+{% extends "admin/change_list.html" %}
+{% load catalog_admin_tree static unfold_list %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'treebeard/treebeard-admin.css' %}" />
+    <style>
+        body.app-catalog.model-category #result_list tbody > tr.data-row > th,
+        body.app-catalog.model-category #result_list tbody > tr.data-row > td {
+            box-sizing: border-box;
+            height: 45px;
+            padding: 6px 12px;
+            vertical-align: middle;
+            border-top: 1px solid var(--color-base-200);
+        }
+
+        html.dark body.app-catalog.model-category #result_list tbody > tr.data-row > th,
+        html.dark body.app-catalog.model-category #result_list tbody > tr.data-row > td {
+            border-color: var(--color-base-800);
+        }
+
+        body.app-catalog.model-category #result_list .field-name_display {
+            font-weight: 400;
+            text-align: left;
+        }
+    </style>
+{% endblock %}
+{% block extrahead %}
+    {{ block.super }}
+    {% if treebeard_tree %}
+        <script src="{% url 'admin:jsi18n' %}"></script>
+        <script data-csrftoken="{{ csrf_token }}" src="{% static 'treebeard/treebeard-admin.js' %}"></script>
+        <script>
+            // В Firefox событие drag не всегда обновляет координаты перед drop
+            document.addEventListener("dragover", (event) => {
+                if (
+                    event.target.closest("#result_list tbody tr") &&
+                    document.querySelector("#result_list .active-node")
+                ) {
+                    django.jQuery(event.target).trigger("drag");
+                }
+            });
+        </script>
+    {% endif %}
+{% endblock %}
+{% block result_list %}
+    {% include "unfold/helpers/change_list_actions.html" %}
+    {% unfold_result_list cl %}
+    <input type="hidden" id="has-filters" value="{{ filtered|yesno:"1,0" }}" />
+    <input type="hidden" id="has-change-permission" value="{{ has_change_permission|yesno:"1,0" }}" />
+    {% if treebeard_tree %}
+        {% tree_context cl request as node_context %}
+        {{ node_context|json_script:"tree-context" }}
+    {% endif %}
+{% endblock %}

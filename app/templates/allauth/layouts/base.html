@@ -1,0 +1,45 @@
+{% extends "unfold/layouts/skeleton.html" %}
+{% load i18n static %}
+{% block title %}{% block head_title %}ДВИГ.РУ{% endblock %}{% endblock %}
+{% block bodyclass %}allauth-page{% endblock %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link href="{% static 'unfold/css/allauth.css' %}" rel="stylesheet">
+{% endblock %}
+{% block base %}
+    <div class="allauth-shell">
+        <a class="allauth-skip" href="#content">{% translate "Skip to main content" %}</a>
+        {% block header %}
+            <header class="allauth-header">
+                <div class="allauth-header-inner">
+                    <a href="{% url 'index' %}" class="allauth-brand">
+                        <img src="{% static 'img/logo_black_green.svg' %}"
+                             alt="ДВИГ.РУ"
+                             class="allauth-logo allauth-logo-light">
+                        <img src="{% static 'img/logo_white_green.svg' %}"
+                             alt="ДВИГ.РУ"
+                             class="allauth-logo allauth-logo-dark">
+                    </a>
+                    <nav class="allauth-header-actions" aria-label="Навигация профиля">
+                        {% if user.is_authenticated %}
+                            {% url 'account_email' as account_url %}
+                            {% if account_url %}<a href="{{ account_url }}"
+                                                   class="allauth-header-link">Профиль</a>{% endif %}
+                            <a href="{% url 'account_logout' %}"
+                               class="allauth-header-link allauth-header-link-primary">{% translate "Sign Out" %}</a>
+                        {% else %}
+                            <a href="{% url 'account_login' %}"
+                               class="allauth-header-link allauth-header-link-primary">{% translate "Sign In" %}</a>
+                        {% endif %}
+                    </nav>
+                </div>
+            </header>
+        {% endblock %}
+        {% block body %}
+            <main id="content" class="allauth-content">
+                {% block content %}{% endblock %}
+            </main>
+        {% endblock %}
+        {% block extra_body %}{% endblock %}
+    </div>
+{% endblock %}

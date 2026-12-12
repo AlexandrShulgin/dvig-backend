@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}<script src="{% url 'admin:jsi18n' %}"></script>{{ media }}{% endblock %}
+{% block content %}
+    <p>Для каждой выбранной пары склад - ПВЗ будут добавлены графики на указанные дни.</p>
+    <p>Если на день уже есть график, в том числе неактивный, он останется без изменений.</p>
+    <p>Дедлайн относится к дню доставки; срочная доставка выключена.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit"
+                class="bg-primary-600 font-medium px-4 py-2 rounded-default text-white">Добавить графики</button>
+    </form>
+{% endblock %}

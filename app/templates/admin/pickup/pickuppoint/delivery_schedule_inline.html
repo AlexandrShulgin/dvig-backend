@@ -1,0 +1,30 @@
+{% if request.user.is_superuser and inline_admin_formset.formset.instance.pk %}
+    <p class="mb-4 text-sm text-font-subtle-light dark:text-font-subtle-dark">
+        <a class="font-medium text-primary-600 hover:underline dark:text-primary-500"
+           href="{% url 'admin:seller_delivery_schedule_create_many' %}?pickup_point={{ inline_admin_formset.formset.instance.pk }}">Добавить графики для нескольких складов и ПВЗ</a>.
+        <a class="font-medium text-primary-600 hover:underline dark:text-primary-500"
+           href="{% url 'admin:seller_warehousedeliveryschedule_changelist' %}?pickup_point__id__exact={{ inline_admin_formset.formset.instance.pk }}">Скопировать графики в другие ПВЗ и на склады</a>:
+        в открывшемся списке выберите графики и действие «Скопировать графики на склады и в ПВЗ».
+    </p>
+{% endif %}
+<div id="{{ inline_admin_formset.formset.prefix }}-group"
+     data-inline-type="tabular"
+     {% if inline_admin_formset.opts.tab %}x-show="activeTab == '{{ inline_admin_formset.formset.prefix|slugify }}'"{% else %}x-show="activeTab == 'general'"{% endif %}>
+    <div class="tabular inline-related {% if forloop.last %}last-related{% endif %}">
+        <fieldset class="module relative {{ inline_admin_formset.classes }} min-w-0"
+                  aria-labelledby="{{ inline_admin_formset.formset.prefix }}-heading">
+            {% include "unfold/helpers/inline_heading.html" %}
+            <details class="mb-4 rounded-default border border-base-200 p-4 text-sm dark:border-base-800">
+                <summary class="cursor-pointer font-semibold">Как заполнить график доставки</summary>
+                <div class="mt-3 space-y-2 text-font-subtle-light dark:text-font-subtle-dark">
+                    <p>Каждая строка — день, когда склад привозит заказ в этот ПВЗ. Укажите окно доставки, крайнее время приёма заказа и смещение дня дедлайна. У нерабочего дня доставки отключите строку «Активен?» или удалите её.</p>
+                    <p><strong>Смещение</strong> — число календарных дней от дня доставки до дедлайна: 0 — в день доставки, −1 — накануне, −2 — за два дня. Например, для доставки в понедельник дедлайн 16:00 и смещение −2 означают субботу до 16:00.</p>
+                    <p><strong>Пример с выходным в воскресенье.</strong> Если поставщик доставляет в понедельник и принимает заказ на понедельник до 16:00 того же дня, отключите воскресную доставку, а для понедельника укажите нужное окно, дедлайн 16:00 и смещение 0. Заказ, поступивший в воскресенье, сможет попасть на понедельник, если по рабочему графику склад успеет подготовить его до дедлайна.</p>
+                    <p>Если для понедельника поставщик принимает заказы только до субботы 16:00, поставьте −2. Тогда заказ после этого дедлайна, в том числе в воскресенье, не попадёт в понедельничное окно. Смещение не пропускает выходные автоматически.</p>
+                    <p>Время указывается в часовом поясе города ПВЗ. При расчёте срока также учитываются настройки рабочих часов и подготовки склада; ориентир прибытия по графику — конец окна доставки. После изменения склада строки сгруппируются заново при сохранении.</p>
+                </div>
+            </details>
+            {% include "admin/pickup/pickuppoint/delivery_schedule_table.html" %}
+        </fieldset>
+    </div>
+</div>

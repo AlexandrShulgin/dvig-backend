@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Интерактивная консоль API для разработки и диагностики">
+        <title>API Console</title>
+        <style>
+        :root {
+            color-scheme: dark;
+            --bg: #111827;
+            --panel: #182230;
+            --panel-2: #1f2937;
+            --border: #334155;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --danger: #f87171;
+            --success: #34d399;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+        }
+
+        main {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: minmax(360px, 520px) minmax(0, 1fr);
+            margin: 0 auto;
+            max-width: 1440px;
+            padding: 24px;
+        }
+
+        h1,
+        h2 {
+            font-size: 18px;
+            font-weight: 650;
+            margin: 0;
+        }
+
+        h2 {
+            font-size: 15px;
+        }
+
+        label {
+            color: var(--muted);
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        input,
+        select,
+        textarea,
+        button {
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        input,
+        select,
+        textarea {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            outline: none;
+            padding: 9px 10px;
+            width: 100%;
+        }
+
+        textarea {
+            min-height: 112px;
+            resize: vertical;
+        }
+
+        button {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            cursor: pointer;
+            padding: 9px 12px;
+        }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #082f49;
+            font-weight: 700;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: .65;
+        }
+
+        pre {
+            background: #020617;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: #dbeafe;
+            margin: 0;
+            max-height: 520px;
+            overflow: auto;
+            padding: 14px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .stack {
+            display: grid;
+            gap: 14px;
+        }
+
+        .row {
+            align-items: end;
+            display: grid;
+            gap: 10px;
+            grid-template-columns: 120px minmax(0, 1fr);
+        }
+
+        .row.three {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+        }
+
+        .endpoint-results {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: grid;
+            gap: 1px;
+            max-height: 260px;
+            overflow: auto;
+        }
+
+        .endpoint-results:empty {
+            display: none;
+        }
+
+        .endpoint-option {
+            background: #0f172a;
+            border: 0;
+            border-radius: 0;
+            display: grid;
+            gap: 2px;
+            padding: 9px 10px;
+            text-align: left;
+        }
+
+        .endpoint-option:hover {
+            background: #172033;
+        }
+
+        .endpoint-line {
+            align-items: center;
+            display: flex;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .method-pill {
+            background: #082f49;
+            border: 1px solid #075985;
+            border-radius: 999px;
+            color: #bae6fd;
+            font-size: 11px;
+            font-weight: 700;
+            min-width: 52px;
+            padding: 2px 7px;
+            text-align: center;
+        }
+
+        .endpoint-path {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .endpoint-summary {
+            color: var(--muted);
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .checks {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .checks label {
+            align-items: center;
+            color: var(--text);
+            display: inline-flex;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .checks input {
+            width: auto;
+        }
+
+        .meta {
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .status-ok {
+            color: var(--success);
+        }
+
+        .status-error {
+            color: var(--danger);
+        }
+
+        .history {
+            display: grid;
+            gap: 8px;
+        }
+
+        .history button {
+            overflow: hidden;
+            text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .toolbar {
+            align-items: center;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .openapi-link {
+            color: var(--accent);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 980px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 14px;
+            }
+        }
+        </style>
+    </head>
+    <body>
+        <main>
+            <section class="panel stack">
+                <div class="toolbar">
+                    <h1>API Console</h1>
+                    <a class="openapi-link" href="/api/docs" target="_blank" rel="noopener noreferrer">OpenAPI</a>
+                </div>
+                <form id="request-form" class="stack">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div>
+                            <label for="method">Method</label>
+                            <select id="method">
+                                <option>GET</option>
+                                <option>POST</option>
+                                <option>PUT</option>
+                                <option>PATCH</option>
+                                <option>DELETE</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="path">Endpoint</label>
+                            <input id="path" autocomplete="off" spellcheck="false" value="/api/">
+                        </div>
+                    </div>
+                    <div class="stack">
+                        <div class="toolbar">
+                            <h2>Endpoint search</h2>
+                            <button type="button" id="reload-endpoints">Reload</button>
+                        </div>
+                        <input id="endpoint-search"
+                               autocomplete="off"
+                               spellcheck="false"
+                               placeholder="Search OpenAPI paths, summaries, tags">
+                        <div id="endpoint-details" class="meta"></div>
+                        <div id="endpoint-results" class="endpoint-results"></div>
+                    </div>
+                    <div class="stack">
+                        <div class="toolbar">
+                            <h2>Query params</h2>
+                            <button type="button" id="add-param">Add</button>
+                        </div>
+                        <div id="params" class="stack"></div>
+                    </div>
+                    <div>
+                        <label for="headers">Headers JSON</label>
+                        <textarea id="headers"
+                                  spellcheck="false"
+                                  placeholder='{"Accept": "application/json"}'></textarea>
+                    </div>
+                    <div>
+                        <label for="body">Body</label>
+                        <textarea id="body" spellcheck="false" placeholder='{"name": "value"}'></textarea>
+                    </div>
+                    <div class="checks">
+                        <label>
+                            <input id="debug-toolbar" type="checkbox" checked>
+                            Django Debug Toolbar
+                        </label>
+                        <label>
+                            <input id="refresh-cache" type="checkbox" checked>
+                            refresh=true
+                        </label>
+                        <label>
+                            <input id="pretty-json" type="checkbox" checked>
+                            Pretty JSON
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="primary" id="send">Send</button>
+                        <button type="button" id="copy-curl">Copy cURL</button>
+                        <button type="button" id="reset">Reset</button>
+                    </div>
+                </form>
+                <div class="stack">
+                    <div class="toolbar">
+                        <h2>History</h2>
+                        <button type="button" id="clear-history">Clear</button>
+                    </div>
+                    <div id="history" class="history"></div>
+                </div>
+            </section>
+            <section class="panel stack">
+                <div class="toolbar">
+                    <h2>Response</h2>
+                    <div id="status" class="meta"></div>
+                </div>
+                <div id="request-url" class="meta"></div>
+                <pre id="response">No request yet.</pre>
+                <div class="toolbar">
+                    <h2>Response headers</h2>
+                </div>
+                <pre id="response-headers"></pre>
+            </section>
+        </main>
+        <script>
+    const form = document.querySelector("#request-form");
+    const methodEl = document.querySelector("#method");
+    const pathEl = document.querySelector("#path");
+    const paramsEl = document.querySelector("#params");
+    const headersEl = document.querySelector("#headers");
+    const bodyEl = document.querySelector("#body");
+    const debugToolbarEl = document.querySelector("#debug-toolbar");
+    const refreshCacheEl = document.querySelector("#refresh-cache");
+    const prettyJsonEl = document.querySelector("#pretty-json");
+    const sendEl = document.querySelector("#send");
+    const statusEl = document.querySelector("#status");
+    const requestUrlEl = document.querySelector("#request-url");
+    const responseEl = document.querySelector("#response");
+    const responseHeadersEl = document.querySelector("#response-headers");
+    const historyEl = document.querySelector("#history");
+    const endpointSearchEl = document.querySelector("#endpoint-search");
+    const endpointResultsEl = document.querySelector("#endpoint-results");
+    const endpointDetailsEl = document.querySelector("#endpoint-details");
+
+    const historyKey = "dvig:api-console:history";
+    const endpointMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options"]);
+    let endpoints = [];
+
+    function getCsrfToken() {
+        const input = document.querySelector("[name=csrfmiddlewaretoken]");
+        if (input && input.value) {
+            return input.value;
+        }
+
+        const cookie = document.cookie
+            .split(";")
+            .map((item) => item.trim())
+            .find((item) => item.startsWith("csrftoken="));
+
+        return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
+    }
+
+    function addParamRow(key = "", value = "") {
+        const row = document.createElement("div");
+        row.className = "row three";
+        row.innerHTML = `
+            <input class="param-key" placeholder="name" value="${escapeAttr(key)}">
+            <input class="param-value" placeholder="value" value="${escapeAttr(value)}">
+            <button type="button" aria-label="Remove">x</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => row.remove());
+        paramsEl.appendChild(row);
+    }
+
+    function setParamRows(params) {
+        paramsEl.innerHTML = "";
+        if (!params.length) {
+            addParamRow();
+            return;
+        }
+
+        params.forEach((param) => addParamRow(param.name, ""));
+    }
+
+    function escapeAttr(value) {
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+    }
+
+    function parseJsonObject(value, label) {
+        const trimmed = value.trim();
+        if (!trimmed) {
+            return {};
+        }
+
+        const parsed = JSON.parse(trimmed);
+        if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") {
+            throw new Error(`${label} must be a JSON object`);
+        }
+
+        return parsed;
+    }
+
+    function buildUrl() {
+        const raw = pathEl.value.trim() || "/api/";
+        const url = new URL(raw, window.location.origin);
+
+        paramsEl.querySelectorAll(".row").forEach((row) => {
+            const key = row.querySelector(".param-key").value.trim();
+            const value = row.querySelector(".param-value").value;
+
+            if (key) {
+                url.searchParams.append(key, value);
+            }
+        });
+
+        if (refreshCacheEl.checked) {
+            url.searchParams.set("refresh", "true");
+        }
+
+        return url;
+    }
+
+    function buildHeaders() {
+        const headers = {
+            Accept: "application/json",
+            ...parseJsonObject(headersEl.value, "Headers"),
+        };
+
+        if (debugToolbarEl.checked) {
+            headers["X-Debug-Toolbar"] = "1";
+        }
+
+        const method = methodEl.value.toUpperCase();
+        if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+            headers["X-CSRFToken"] = getCsrfToken();
+
+            if (bodyEl.value.trim() && !headers["Content-Type"]) {
+                headers["Content-Type"] = "application/json";
+            }
+        }
+
+        return headers;
+    }
+
+    function buildRequest() {
+        const method = methodEl.value.toUpperCase();
+        const url = buildUrl();
+        const headers = buildHeaders();
+        const options = {
+            method,
+            headers,
+            credentials: "same-origin",
+        };
+
+        if (!["GET", "HEAD"].includes(method) && bodyEl.value.trim()) {
+            options.body = bodyEl.value;
+        }
+
+        return {url, options};
+    }
+
+    async function sendRequest() {
+        const started = performance.now();
+
+        sendEl.disabled = true;
+        statusEl.textContent = "Loading...";
+        responseEl.textContent = "";
+        responseHeadersEl.textContent = "";
+
+        try {
+            const {url, options} = buildRequest();
+            requestUrlEl.textContent = `${options.method} ${url.pathname}${url.search}`;
+
+            const response = await fetch(url, options);
+            const elapsed = Math.round(performance.now() - started);
+            const text = await response.text();
+            const responseSize = new Blob([text]).size;
+            const requestSize = options.body ? new Blob([options.body]).size : 0;
+            const contentType = response.headers.get("content-type") || "-";
+            const cache = response.headers.get("x-cache");
+            const headers = Array.from(response.headers.entries())
+                .map(([key, value]) => `${key}: ${value}`)
+                .join("\n");
+
+            statusEl.innerHTML = `
+                <span class="${response.ok ?"status-ok" : "status-error"}">${response.status} ${response.statusText}</span>
+                <span>${elapsed} ms</span>
+                <span>${formatBytes(responseSize)}</span>
+                <span>${contentType}</span>
+                ${cache ? `<span>cache: ${cache}</span>` : ""}
+                ${requestSize ? `<span>request: ${formatBytes(requestSize)}</span>` : ""}
+            `;
+            responseHeadersEl.textContent = headers;
+            responseEl.textContent = formatBody(text, response.headers.get("content-type") || "");
+            saveHistory(url, options);
+        } catch (error) {
+            statusEl.innerHTML = `<span class="status-error">Request failed</span>`;
+            responseEl.textContent = error.stack || String(error);
+        } finally {
+            sendEl.disabled = false;
+        }
+    }
+
+    function formatBody(text, contentType) {
+        if (!prettyJsonEl.checked || !contentType.includes("json")) {
+            return text;
+        }
+
+        try {
+            return JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+            return text;
+        }
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) {
+            return "0 B";
+        }
+
+        const units = ["B", "KB", "MB", "GB"];
+        const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        const value = bytes / Math.pow(1024, index);
+        return `${value.toFixed(value >= 10 || index === 0 ? 0 : 1)} ${units[index]}`;
+    }
+
+    function loadHistory() {
+        try {
+            return JSON.parse(localStorage.getItem(historyKey) || "[]");
+        } catch {
+            return [];
+        }
+    }
+
+    function saveHistory(url, options) {
+        const item = {
+            method: options.method,
+            path: `${url.pathname}${url.search}`,
+            headers: headersEl.value,
+            body: bodyEl.value,
+            createdAt: new Date().toISOString(),
+        };
+        const next = [
+            item,
+            ...loadHistory().filter((existing) => existing.method !== item.method || existing.path !== item.path),
+        ].slice(0, 20);
+
+        localStorage.setItem(historyKey, JSON.stringify(next));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const items = loadHistory();
+        historyEl.innerHTML = "";
+
+        if (!items.length) {
+            historyEl.innerHTML = '<span class="meta">No history.</span>';
+            return;
+        }
+
+        items.forEach((item) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = `${item.method} ${item.path}`;
+            button.title = button.textContent;
+            button.addEventListener("click", () => {
+                methodEl.value = item.method;
+                pathEl.value = item.path;
+                headersEl.value = item.headers || "";
+                bodyEl.value = item.body || "";
+                paramsEl.innerHTML = "";
+                addParamRow();
+            });
+            historyEl.appendChild(button);
+        });
+    }
+
+    function buildCurlCommand() {
+        const {url, options} = buildRequest();
+        const parts = ["curl", "-i", "-X", options.method];
+
+        Object.entries(options.headers).forEach(([key, value]) => {
+            parts.push("-H", quoteShell(`${key}: ${value}`));
+        });
+
+        if (options.body) {
+            parts.push("--data", quoteShell(options.body));
+        }
+
+        parts.push(quoteShell(url.href));
+        return parts.join(" ");
+    }
+
+    function quoteShell(value) {
+        return `"${String(value).replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+    }
+
+    async function loadEndpoints() {
+        endpointDetailsEl.textContent = "Loading OpenAPI...";
+        endpointResultsEl.innerHTML = "";
+
+        try {
+            const response = await fetch("/api/openapi.json", {
+                credentials: "same-origin",
+                headers: {Accept: "application/json"},
+            });
+
+            if (!response.ok) {
+                throw new Error(`OpenAPI loading failed: ${response.status} ${response.statusText}`);
+            }
+
+            const spec = await response.json();
+            endpoints = collectEndpoints(spec);
+            endpointDetailsEl.textContent = `${endpoints.length} endpoints loaded`;
+            renderEndpointResults();
+        } catch (error) {
+            endpointDetailsEl.innerHTML = `<span class="status-error">${escapeHtml(error.message || String(error))}</span>`;
+        }
+    }
+
+    function collectEndpoints(spec) {
+        const paths = spec.paths || {};
+        const result = [];
+
+        Object.entries(paths).forEach(([path, operations]) => {
+            Object.entries(operations || {}).forEach(([method, operation]) => {
+                if (!endpointMethods.has(method)) {
+                    return;
+                }
+
+                const parameters = operation.parameters || [];
+                const queryParams = parameters.filter((param) => param.in === "query");
+                const pathParams = parameters.filter((param) => param.in === "path");
+                const tags = operation.tags || [];
+                const fullPath = path.startsWith("/api/") ? path : `/api${path}`;
+
+                result.push({
+                    method: method.toUpperCase(),
+                    path: fullPath,
+                    summary: operation.summary || "",
+                    operationId: operation.operationId || "",
+                    tags,
+                    queryParams,
+                    pathParams,
+                    searchable: [
+                        method,
+                        fullPath,
+                        operation.summary,
+                        operation.operationId,
+                        ...tags,
+                        ...queryParams.map((param) => param.name),
+                        ...pathParams.map((param) => param.name),
+                    ].filter(Boolean).join(" ").toLowerCase(),
+                });
+            });
+        });
+
+        return result.sort((left, right) => `${left.path} ${left.method}`.localeCompare(`${right.path} ${right.method}`));
+    }
+
+    function renderEndpointResults() {
+        const query = endpointSearchEl.value.trim().toLowerCase();
+        const matches = endpoints
+            .filter((endpoint) => !query || endpoint.searchable.includes(query))
+            .slice(0, 40);
+
+        endpointResultsEl.innerHTML = "";
+
+        matches.forEach((endpoint) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "endpoint-option";
+            button.innerHTML = `
+                <span class="endpoint-line">
+                    <span class="method-pill">${endpoint.method}</span>
+                    <span class="endpoint-path">${escapeHtml(endpoint.path)}</span>
+                </span>
+                <span class="endpoint-summary">${escapeHtml(endpoint.summary || endpoint.operationId || endpoint.tags.join(", ") || "No summary")}</span>
+            `;
+            button.addEventListener("click", () => selectEndpoint(endpoint));
+            endpointResultsEl.appendChild(button);
+        });
+
+        if (query && !matches.length) {
+            endpointResultsEl.innerHTML = '<button type="button" class="endpoint-option">No matches</button>';
+        }
+    }
+
+    function selectEndpoint(endpoint) {
+        methodEl.value = endpoint.method;
+        pathEl.value = endpoint.path;
+        setParamRows(endpoint.queryParams);
+        endpointSearchEl.value = `${endpoint.method} ${endpoint.path}`;
+
+        const pathParams = endpoint.pathParams.map((param) => param.name).join(", ");
+        const queryParams = endpoint.queryParams.map((param) => param.required ? `${param.name}*` : param.name).join(", ");
+        endpointDetailsEl.textContent = [
+            endpoint.summary || endpoint.operationId,
+            pathParams ? `path: ${pathParams}` : "",
+            queryParams ? `query: ${queryParams}` : "",
+        ].filter(Boolean).join(" | ");
+        endpointResultsEl.innerHTML = "";
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+    }
+
+    document.querySelector("#add-param").addEventListener("click", () => addParamRow());
+    document.querySelector("#reload-endpoints").addEventListener("click", loadEndpoints);
+    endpointSearchEl.addEventListener("input", renderEndpointResults);
+    endpointSearchEl.addEventListener("focus", renderEndpointResults);
+    document.querySelector("#clear-history").addEventListener("click", () => {
+        localStorage.removeItem(historyKey);
+        renderHistory();
+    });
+    document.querySelector("#reset").addEventListener("click", () => {
+        methodEl.value = "GET";
+        pathEl.value = "/api/";
+        paramsEl.innerHTML = "";
+        headersEl.value = "";
+        bodyEl.value = "";
+        addParamRow();
+    });
+    document.querySelector("#copy-curl").addEventListener("click", async () => {
+        try {
+            const command = buildCurlCommand();
+            await navigator.clipboard.writeText(command);
+        } catch (error) {
+            responseEl.textContent = error.stack || String(error);
+        }
+    });
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        sendRequest();
+    });
+
+    addParamRow();
+    renderHistory();
+    loadEndpoints();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,24 @@
+<section data-place-card class="border border-base-200 rounded-default p-4 dark:border-base-800">
+    {{ form.DELETE.as_hidden }}
+    <div class="flex items-center justify-between gap-4 mb-4">
+        <h2 class="font-semibold text-font-important-light dark:text-font-important-dark">Грузовое место №{{ number }}</h2>
+        <button type="button"
+                data-remove-place
+                class="text-red-600 hover:text-red-800 text-sm dark:text-red-400">Удалить</button>
+    </div>
+    {% if form.non_field_errors %}<div class="text-red-600 text-sm mb-3">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% for field in form.visible_fields %}
+            {% if field.name != "DELETE" %}
+                <div>
+                    <label for="{{ field.id_for_label }}"
+                           class="block font-medium mb-2 text-sm text-font-important-light dark:text-font-important-dark">
+                        {{ field.label }}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}<div class="text-red-600 text-xs mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</section>

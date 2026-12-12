@@ -1,0 +1,23 @@
+/* Удаляем подсказки из виджета M2M полей */
+.selector [id$="_choose_helptext"],
+.selector [id$="_remove_helptext"] {
+    display: none;
+}
+
+/* Поля-ссылки выводятся через th, у которого браузерное выравнивание по центру */
+#result_list tbody th {
+    text-align: start;
+}
+
+/* Fallback для логических отступов в шаблонах Unfold */
+#result_list .absolute.start-0 {
+    inset-inline-start: 0;
+}
+
+#main .pe-4 {
+    padding-inline-end: 1rem;
+}
+
+#main .pe-2 {
+    padding-inline-end: 0.5rem;
+}

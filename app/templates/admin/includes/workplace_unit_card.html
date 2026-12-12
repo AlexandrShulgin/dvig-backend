@@ -1,0 +1,184 @@
+{% load fulfillment_badges %}
+{% comment %}
+Карточка единицы выполнения для рабочего места ПВЗ.
+Параметры: unit, mode (receive | customer_returns | supplier_returns).
+{% endcomment %}
+<article class="border border-base-200 dark:border-base-800 rounded-default overflow-hidden bg-white dark:bg-base-900 flex flex-col">
+    <div class="js-gallery h-32 bg-base-100 dark:bg-base-800 overflow-x-auto snap-x snap-mandatory flex">
+        {% for picture in unit.product.pictures.all %}
+            <div class="min-w-full h-full snap-center flex items-center justify-center">
+                <img src="{{ picture.image.url }}"
+                     alt="{{ unit.product.name }}"
+                     loading="lazy"
+                     class="max-w-full max-h-full object-contain p-2 cursor-zoom-in">
+            </div>
+        {% empty %}
+            <div class="min-w-full h-full flex items-center justify-center">
+                <span class="material-symbols-outlined text-3xl text-base-300">image</span>
+            </div>
+        {% endfor %}
+    </div>
+    <div class="flex flex-col flex-1 p-3">
+        {% url "admin:fulfillment_fulfillmentunit_change" unit.pk as unit_url %}
+        {% url "admin:order_order_change" unit.order_id as order_url %}
+        <div class="flex items-center justify-between gap-2 mb-1">
+            <div class="min-w-0 truncate text-xs text-base-500">
+                <a href="{{ order_url }}"
+                   class="text-primary-600 hover:underline dark:text-primary-400">Заказ #{{ unit.order.number }}</a> ·
+                <a href="{{ unit_url }}"
+                   class="text-primary-600 hover:underline dark:text-primary-400">юнит #{{ unit.pk }} / ед. {{ unit.unit_number }}</a>
+            </div>
+            {% if mode == "receive" or mode == "customer_returns" %}
+                <span class="shrink-0">{% fulfillment_status_badge unit %}</span>
+            {% endif %}
+        </div>
+        <h2 title="{{ unit.product.name }}"
+            class="font-semibold text-sm text-base-900 dark:text-white leading-snug h-10 overflow-hidden mb-2">
+            {{ unit.product.name }}
+        </h2>
+        {% include "admin/includes/product_meta.html" with product=unit.product class="text-xs text-base-500 mb-2 h-8 overflow-hidden" %}
+        <div class="grid grid-cols-1 gap-1 mb-3 text-xs">
+            <div class="truncate" title="{{ unit.warehouse }}">
+                <span class="text-base-500">Поставщик:</span>
+                <span class="font-medium text-base-900 dark:text-white">{{ unit.warehouse|default:"—" }}</span>
+            </div>
+            <div class="truncate" title="{{ unit.network_pickup_point }}">
+                <span class="text-base-500">ПВЗ:</span>
+                <span class="font-medium text-base-900 dark:text-white">{{ unit.network_pickup_point|default:"—" }}</span>
+            </div>
+            {% if mode != "receive" %}
+                <div class="truncate" title="{{ unit.comment }}">
+                    <span class="text-base-500">Комментарий:</span>
+                    <span class="font-medium text-base-900 dark:text-white">{{ unit.comment|default:"—" }}</span>
+                </div>
+            {% endif %}
+        </div>
+        <div class="mt-auto">
+            {% if mode == "receive" %}
+                <div class="flex flex-col gap-2">
+                    {% if unit.order.status == "canceled" %}
+                        <div class="rounded-default border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                            <strong>Заказ отменён.</strong> Если курьер ещё на месте, товар можно сразу вернуть ему.
+                        </div>
+                        <form method="post"
+                              onsubmit="return confirm('Курьер физически забрал товар обратно? Если товар остался в ПВЗ, нажмите «Принять для последующего возврата».');">
+                            {% csrf_token %}
+                            <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                            <button type="submit"
+                                    name="action"
+                                    value="refuse_at_courier"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-default border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                                <span class="material-symbols-outlined text-base leading-none">undo</span>
+                                Отказаться при курьере
+                            </button>
+                        </form>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                            <button type="submit"
+                                    name="action"
+                                    value="accept_for_return"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-default bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                                <span class="material-symbols-outlined text-base leading-none">assignment_return</span>
+                                Принять для последующего возврата
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                            <button type="submit"
+                                    name="action"
+                                    value="accept"
+                                    class="inline-flex w-full items-center justify-center gap-2 rounded-default bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                                <span class="material-symbols-outlined text-base leading-none">inventory_2</span>
+                                Принять
+                            </button>
+                        </form>
+                        <details class="wp-disclosure">
+                            <summary class="flex cursor-pointer list-none items-center justify-center gap-2 rounded-default border border-red-200 bg-red-50 px-3 py-2 text-center text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                                <span class="material-symbols-outlined text-base leading-none">report</span>
+                                Отказ / брак
+                                <span class="wp-chevron material-symbols-outlined text-base leading-none transition-transform">expand_more</span>
+                            </summary>
+                            <form method="post" enctype="multipart/form-data" class="mt-2 flex flex-col gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                                <textarea name="reason"
+                                          rows="2"
+                                          required
+                                          placeholder="Причина отказа или брака"
+                                          class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark"></textarea>
+                                {% include "admin/includes/photo_upload.html" %}
+                                <button type="submit"
+                                        name="action"
+                                        value="reject"
+                                        class="inline-flex w-full items-center justify-center gap-2 rounded-default border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                                    Подтвердить отказ
+                                </button>
+                            </form>
+                        </details>
+                    {% endif %}
+                </div>
+            {% elif mode == "customer_returns" %}
+                <div class="flex flex-col gap-2">
+                    <form method="post" enctype="multipart/form-data" class="flex flex-col gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                        <textarea name="reason"
+                                  rows="2"
+                                  placeholder="Комментарий к возврату"
+                                  class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark"></textarea>
+                        {% include "admin/includes/photo_upload.html" %}
+                        <button type="submit"
+                                name="action"
+                                value="accept_return"
+                                class="inline-flex items-center justify-center gap-2 rounded-default bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                            <span class="material-symbols-outlined text-base leading-none">assignment_returned</span>
+                            Принять возврат
+                        </button>
+                    </form>
+                    <details class="wp-disclosure">
+                        <summary class="flex cursor-pointer list-none items-center justify-center gap-2 rounded-default border border-red-200 bg-red-50 px-3 py-2 text-center text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                            <span class="material-symbols-outlined text-base leading-none">block</span>
+                            Отказать
+                            <span class="wp-chevron material-symbols-outlined text-base leading-none transition-transform">expand_more</span>
+                        </summary>
+                        <form method="post" enctype="multipart/form-data" class="mt-2 flex flex-col gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                            <textarea name="reason"
+                                      rows="2"
+                                      required
+                                      placeholder="Причина отказа в возврате"
+                                      class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark"></textarea>
+                            {% include "admin/includes/photo_upload.html" %}
+                            <button type="submit"
+                                    name="action"
+                                    value="reject_return"
+                                    class="inline-flex items-center justify-center gap-2 rounded-default border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                                Подтвердить отказ
+                            </button>
+                        </form>
+                    </details>
+                </div>
+            {% elif mode == "supplier_returns" %}
+                <button type="button"
+                        disabled
+                        class="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-default bg-base-100 px-3 py-2 text-sm font-medium text-base-400 dark:bg-base-800 dark:text-base-500">
+                    <span class="material-symbols-outlined text-base leading-none">hourglass_empty</span>
+                    Ожидает согласования
+                </button>
+            {% elif mode == "supplier_return_doc" %}
+                <label class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-default border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/20 dark:text-primary-300">
+                    <input type="checkbox"
+                           name="unit_id"
+                           value="{{ unit.pk }}"
+                           checked
+                           class="rounded border-base-300 text-primary-600 focus:ring-primary-500">
+                    Передать поставщику
+                </label>
+            {% endif %}
+        </div>
+    </div>
+</article>

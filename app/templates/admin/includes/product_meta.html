@@ -1,0 +1,9 @@
+{% comment %}
+Строка «Бренд · Артикул · OEM» товара.
+Параметры:
+  product — объект товара с .brand, .sku, .effective_oem_codes
+  class   — классы обёртки (по умолчанию text-xs text-base-500)
+{% endcomment %}
+<div class="{{ class|default:'text-xs text-base-500' }}">
+    Бренд: {{ product.brand.name|default:"—" }} · Арт: {{ product.sku|default:"—" }}{% if product.effective_oem_codes %} · OEM: {{ product.effective_oem_codes|join:", " }}{% endif %}
+</div>

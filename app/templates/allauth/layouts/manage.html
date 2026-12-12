@@ -1,0 +1,38 @@
+{% extends "allauth/layouts/base.html" %}
+{% load allauth %}
+{% block body %}
+    <div class="allauth-manage">
+        <aside>
+            <nav class="allauth-sidebar" aria-label="Настройки профиля">
+                {% url 'account_email' as email_url_ %}
+                {% if email_url_ %}<a class="{% block nav_class_email %}allauth-sidebar-link{% endblock %}"
+                                      href="{{ email_url_ }}">Электронная почта</a>{% endif %}
+                {% url 'account_change_password' as change_password_url_ %}
+                {% if change_password_url_ %}<a class="{% block nav_class_password %}allauth-sidebar-link{% endblock %}"
+                                                href="{{ change_password_url_ }}">Пароль</a>{% endif %}
+                {% url 'account_change_phone' as phone_url_ %}
+                {% if phone_url_ %}<a class="{% block nav_class_phone %}allauth-sidebar-link{% endblock %}"
+                                      href="{{ phone_url_ }}">Телефон</a>{% endif %}
+                {% url 'socialaccount_connections' as connections_url_ %}
+                {% if connections_url_ %}<a class="{% block nav_class_socialaccount %}allauth-sidebar-link{% endblock %}"
+                                            href="{{ connections_url_ }}">Связанные аккаунты</a>{% endif %}
+                {% url 'mfa_index' as mfa_index_url_ %}
+                {% if mfa_index_url_ %}<a class="{% block nav_class_mfa %}allauth-sidebar-link{% endblock %}"
+                                          href="{{ mfa_index_url_ }}">Двухфакторная защита</a>{% endif %}
+                {% url 'usersessions_list' as usersessions_list_url_ %}
+                {% if usersessions_list_url_ %}<a class="{% block nav_class_usersessions %}allauth-sidebar-link{% endblock %}"
+                                                  href="{{ usersessions_list_url_ }}">Сеансы</a>{% endif %}
+            </nav>
+        </aside>
+        <main id="content" class="allauth-manage-content">
+            {% if messages %}
+                <div class="allauth-messages">
+                    {% for message in messages %}{% element alert level=message.tags %}{% slot message %}{{ message }}{% endslot %}{% endelement %}{% endfor %}
+                </div>
+            {% endif %}
+            <section class="allauth-card allauth-manage-card">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+{% endblock %}

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Диагностический снимок состояния PostgreSQL">
+        <title>DB Audit</title>
+        <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0f172a;
+            --panel: #172033;
+            --panel-2: #1f2937;
+            --border: #334155;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --success: #34d399;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+        }
+
+        main {
+            display: grid;
+            gap: 16px;
+            margin: 0 auto;
+            max-width: 1600px;
+            padding: 24px;
+        }
+
+        h1,
+        h2 {
+            font-size: 20px;
+            font-weight: 650;
+            margin: 0;
+        }
+
+        h2 {
+            font-size: 15px;
+        }
+
+        a {
+            color: var(--accent);
+        }
+
+        code,
+        pre {
+            font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+        }
+
+        pre {
+            background: #020617;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin: 0;
+            max-width: 760px;
+            overflow: auto;
+            padding: 10px;
+            white-space: pre-wrap;
+        }
+
+        table {
+            border-collapse: collapse;
+            min-width: 100%;
+        }
+
+        th,
+        td {
+            border-bottom: 1px solid var(--border);
+            padding: 9px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        tbody tr:hover {
+            background: rgba(56, 189, 248, .06);
+        }
+
+        .header {
+            align-items: center;
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .button {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font: inherit;
+            padding: 8px 10px;
+            text-decoration: none;
+        }
+
+        input,
+        button {
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        input {
+            background: #020617;
+            border: 1px solid var(--border);
+            color: var(--text);
+            outline: none;
+            padding: 9px 10px;
+            width: 100%;
+        }
+
+        input.danger-input {
+            border-color: rgba(248, 113, 113, .65);
+        }
+
+        button {
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            cursor: pointer;
+            padding: 9px 12px;
+        }
+
+        button.danger {
+            background: #7f1d1d;
+            border-color: #991b1b;
+            color: #fee2e2;
+            font-weight: 700;
+        }
+
+        button.warning {
+            background: #713f12;
+            border-color: #92400e;
+            color: #fef3c7;
+            font-weight: 700;
+        }
+
+        .grid {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .metric,
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        .metric {
+            display: grid;
+            gap: 4px;
+            padding: 14px;
+        }
+
+        .metric-label,
+        .caption {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 750;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .panel {
+            display: grid;
+            gap: 12px;
+            padding: 14px;
+        }
+
+        .panel-head {
+            align-items: center;
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+        }
+
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            max-height: 520px;
+            overflow: auto;
+        }
+
+        .pill {
+            background: #082f49;
+            border: 1px solid #075985;
+            border-radius: 999px;
+            color: #bae6fd;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 7px;
+            white-space: nowrap;
+        }
+
+        .pill.warning {
+            background: #451a03;
+            border-color: #92400e;
+            color: #fde68a;
+        }
+
+        .pill.danger {
+            background: #450a0a;
+            border-color: #991b1b;
+            color: #fecaca;
+        }
+
+        .empty {
+            border: 1px dashed var(--border);
+            border-radius: 6px;
+            color: var(--muted);
+            padding: 16px;
+        }
+
+        .warning-box {
+            background: rgba(251, 191, 36, .08);
+            border: 1px solid rgba(251, 191, 36, .35);
+            border-radius: 6px;
+            color: #fde68a;
+            padding: 12px;
+        }
+
+        .message-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+            padding: 0;
+        }
+
+        .message {
+            border-radius: 6px;
+            list-style: none;
+            padding: 12px;
+        }
+
+        .message.success {
+            background: rgba(52, 211, 153, .08);
+            border: 1px solid rgba(52, 211, 153, .35);
+            color: #bbf7d0;
+        }
+
+        .message.error {
+            background: rgba(248, 113, 113, .08);
+            border: 1px solid rgba(248, 113, 113, .35);
+            color: #fecaca;
+        }
+
+        .maintenance-form {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: minmax(260px, 1fr) auto;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        @media (max-width: 1100px) {
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 680px) {
+            main {
+                padding: 14px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header,
+            .panel-head {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .header-actions {
+                flex-wrap: wrap;
+            }
+
+            .maintenance-form {
+                grid-template-columns: 1fr;
+            }
+        }
+        </style>
+    </head>
+    <body>
+        <main>
+            <section class="header">
+                <div>
+                    <h1>DB Audit</h1>
+                    <div class="caption">Read-only снимок PostgreSQL статистики. Значения pg_stat_* сбрасываются рестартом или pg_stat_reset().</div>
+                </div>
+                <div class="header-actions">
+                    <a class="button" href="{% url 'debug-db-audit' %}">Обновить</a>
+                    <a class="button" href="{% url 'admin:index' %}">Админка</a>
+                </div>
+            </section>
+            {% if messages %}
+                <ul class="message-list">
+                    {% for message in messages %}
+                        <li class="message {{ message.tags }}">{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <section class="grid">
+                <div class="metric">
+                    <span class="metric-label">База</span>
+                    <span class="metric-value">{{ overview.database_name|default:"-" }}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Размер</span>
+                    <span class="metric-value">{{ overview.database_size|default:"-" }}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Активные соединения</span>
+                    <span class="metric-value">{{ overview.active_connections|default:"0" }}</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Все соединения</span>
+                    <span class="metric-value">{{ overview.total_connections|default:"0" }}</span>
+                </div>
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Версия PostgreSQL</h2>
+                </div>
+                <div class="muted">{{ overview.version|default:"-" }}</div>
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Обслуживание БД</h2>
+                    <span class="pill danger">EXCLUSIVE LOCKS</span>
+                </div>
+                <div class="warning-box">
+                    VACUUM FULL FREEZE ANALYZE переписывает таблицы, требует дополнительное место на диске и берёт тяжёлые блокировки.
+                    Запускайте только в сервисное окно или на dev/stage базе.
+                </div>
+                <form class="maintenance-form" method="post" action="{% url 'debug-db-vacuum-full' %}">
+                    {% csrf_token %}
+                    <input class="danger-input"
+                           name="confirmation"
+                           autocomplete="off"
+                           placeholder="Введите {{ vacuum_confirmation }} для запуска">
+                    <button class="danger" type="submit">VACUUM FULL</button>
+                </form>
+                <div class="warning-box">
+                    Сброс статистики обнулит накопленные значения pg_stat_* и pg_stat_statements, чтобы дальше смотреть показатели с текущего момента.
+                    Данные таблиц не меняются.
+                </div>
+                <form class="maintenance-form" method="post" action="{% url 'debug-db-reset-stats' %}">
+                    {% csrf_token %}
+                    <input name="confirmation"
+                           autocomplete="off"
+                           placeholder="Введите {{ stats_reset_confirmation }} для сброса статистики">
+                    <button class="warning" type="submit">Сбросить статистику</button>
+                </form>
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Самые тяжёлые таблицы</h2>
+                    <span class="pill">{{ table_stats|length }} строк</span>
+                </div>
+                {% if table_stats %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Схема</th>
+                                    <th>Таблица</th>
+                                    <th>Live</th>
+                                    <th>Dead</th>
+                                    <th>Seq scan</th>
+                                    <th>Idx scan</th>
+                                    <th>Table</th>
+                                    <th>Indexes</th>
+                                    <th>Total</th>
+                                    <th>Autovacuum</th>
+                                    <th>Autoanalyze</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in table_stats %}
+                                    <tr>
+                                        <td>{{ row.schemaname }}</td>
+                                        <td><code>{{ row.relname }}</code></td>
+                                        <td>{{ row.n_live_tup }}</td>
+                                        <td>{{ row.n_dead_tup }}</td>
+                                        <td>{{ row.seq_scan }}</td>
+                                        <td>{{ row.idx_scan }}</td>
+                                        <td>{{ row.table_size }}</td>
+                                        <td>{{ row.indexes_size }}</td>
+                                        <td>{{ row.total_size }}</td>
+                                        <td>{{ row.last_autovacuum|default:"-" }}</td>
+                                        <td>{{ row.last_autoanalyze|default:"-" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет пользовательских таблиц в pg_stat_user_tables.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Таблицы с давлением seq scan</h2>
+                    <span class="pill warning">{{ seq_scan_tables|length }} кандидатов</span>
+                </div>
+                {% if seq_scan_tables %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Схема</th>
+                                    <th>Таблица</th>
+                                    <th>Live</th>
+                                    <th>Seq scan</th>
+                                    <th>Idx scan</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in seq_scan_tables %}
+                                    <tr>
+                                        <td>{{ row.schemaname }}</td>
+                                        <td><code>{{ row.relname }}</code></td>
+                                        <td>{{ row.n_live_tup }}</td>
+                                        <td>{{ row.seq_scan }}</td>
+                                        <td>{{ row.idx_scan }}</td>
+                                        <td>{{ row.total_size }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет крупных таблиц, где seq_scan заметно превышает idx_scan.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Самые большие индексы</h2>
+                    <span class="pill">{{ largest_indexes|length }} строк</span>
+                </div>
+                {% if largest_indexes %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Схема</th>
+                                    <th>Таблица</th>
+                                    <th>Индекс</th>
+                                    <th>Scan</th>
+                                    <th>Read</th>
+                                    <th>Fetch</th>
+                                    <th>Size</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in largest_indexes %}
+                                    <tr>
+                                        <td>{{ row.schemaname }}</td>
+                                        <td><code>{{ row.relname }}</code></td>
+                                        <td><code>{{ row.indexrelname }}</code></td>
+                                        <td>{{ row.idx_scan }}</td>
+                                        <td>{{ row.idx_tup_read }}</td>
+                                        <td>{{ row.idx_tup_fetch }}</td>
+                                        <td>{{ row.index_size }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет пользовательских индексов в pg_stat_user_indexes.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Неиспользуемые неуникальные индексы</h2>
+                    <span class="pill danger">{{ unused_indexes|length }} кандидатов</span>
+                </div>
+                {% if unused_indexes %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Схема</th>
+                                    <th>Таблица</th>
+                                    <th>Индекс</th>
+                                    <th>Scan</th>
+                                    <th>Size</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in unused_indexes %}
+                                    <tr>
+                                        <td>{{ row.schemaname }}</td>
+                                        <td><code>{{ row.relname }}</code></td>
+                                        <td><code>{{ row.indexrelname }}</code></td>
+                                        <td>{{ row.idx_scan }}</td>
+                                        <td>{{ row.index_size }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет неуникальных индексов с idx_scan = 0.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Текущие долгие запросы</h2>
+                    <span class="pill">{{ long_running_queries|length }} активных</span>
+                </div>
+                {% if long_running_queries %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>PID</th>
+                                    <th>User</th>
+                                    <th>State</th>
+                                    <th>Duration</th>
+                                    <th>Wait</th>
+                                    <th>Query</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in long_running_queries %}
+                                    <tr>
+                                        <td>{{ row.pid }}</td>
+                                        <td>{{ row.usename }}</td>
+                                        <td>{{ row.state }}</td>
+                                        <td>{{ row.duration }}</td>
+                                        <td>{{ row.wait_event_type|default:"-" }} / {{ row.wait_event|default:"-" }}</td>
+                                        <td>
+                                            <pre>{{ row.query }}</pre>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет активных не-idle запросов, кроме текущего аудита.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Блокировки</h2>
+                    <span class="pill danger">{{ blocked_queries|length }} заблокировано</span>
+                </div>
+                {% if blocked_queries %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>PID</th>
+                                    <th>Blocking PIDs</th>
+                                    <th>User</th>
+                                    <th>Duration</th>
+                                    <th>Wait</th>
+                                    <th>Query</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in blocked_queries %}
+                                    <tr>
+                                        <td>{{ row.pid }}</td>
+                                        <td>{{ row.blocking_pids }}</td>
+                                        <td>{{ row.usename }}</td>
+                                        <td>{{ row.duration }}</td>
+                                        <td>{{ row.wait_event_type|default:"-" }} / {{ row.wait_event|default:"-" }}</td>
+                                        <td>
+                                            <pre>{{ row.query }}</pre>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty">Нет запросов, ожидающих блокировки.</div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>История тяжёлых запросов</h2>
+                    <span class="pill">{{ slow_queries|length }} строк</span>
+                </div>
+                {% if slow_queries_warning %}
+                    <div class="warning-box">{{ slow_queries_warning }}</div>
+                {% endif %}
+                {% if slow_queries %}
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Calls</th>
+                                    <th>Rows</th>
+                                    <th>Total ms</th>
+                                    <th>Mean ms</th>
+                                    <th>Query</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in slow_queries %}
+                                    <tr>
+                                        <td>{{ row.calls }}</td>
+                                        <td>{{ row.rows }}</td>
+                                        <td>{{ row.total_time_ms }}</td>
+                                        <td>{{ row.mean_time_ms }}</td>
+                                        <td>
+                                            <pre>{{ row.query }}</pre>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% elif not slow_queries_warning %}
+                    <div class="empty">pg_stat_statements не вернул запросов для текущей базы.</div>
+                {% endif %}
+            </section>
+        </main>
+    </body>
+</html>

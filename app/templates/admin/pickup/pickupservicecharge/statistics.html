@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% load humanize unfold %}
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ filter_form.media }}
+{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=changelist_url variant="secondary" icon="arrow_back" %}Начисления ПВЗ{% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-5 w-full">
+        <h1 class="font-semibold text-xl">{{ title }}</h1>
+        <form method="get" novalidate>
+            {{ filter_form.non_field_errors }}
+            <fieldset class="module relative">
+                {% include "unfold/helpers/inline_heading.html" with title="Фильтры" %}
+                <div class="border border-base-200 grid grid-cols-1 gap-4 p-4 rounded-b-default md:grid-cols-4 dark:border-base-800">
+                    {% for field in filter_form %}
+                        {% include "unfold/helpers/field.html" with field=field %}
+                    {% endfor %}
+                    {% component "unfold/components/button.html" with submit=1 icon="filter_alt" %}Применить{% endcomponent %}
+                </div>
+            </fieldset>
+        </form>
+        {% if totals %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Выдано заказов" value=totals.orders %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Выдано товаров" value=totals.items %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Стоимость выданных товаров" value=totals.turnover suffix=" руб." %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Полная стоимость товаров в обработанных заказах" value=totals.order_total suffix=" руб." %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Отправлено заказов через ТК" value=totals.shipped_orders %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Отправлено товаров через ТК" value=totals.shipped_items %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Стоимость отправок через ТК" value=totals.shipped_turnover suffix=" руб." %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Оборот выдач и отправок" value=totals.processed_turnover suffix=" руб." %}
+                {% component "unfold/components/card.html" %}
+                    {% component "unfold/components/text.html" %}Начислено ПВЗ{% endcomponent %}
+                    {% component "unfold/components/title.html" %}{{ totals.accrued|intcomma }} руб.{% endcomponent %}
+                    <p class="mt-2 text-xs text-base-500">{{ totals.charges|intcomma }} начислений</p>
+                {% endcomponent %}
+                {% component "unfold/components/card.html" %}
+                    {% component "unfold/components/text.html" %}За выдачи и отправки{% endcomponent %}
+                    {% component "unfold/components/title.html" %}{{ totals.issue|intcomma }} руб.{% endcomponent %}
+                    <p class="mt-2 text-xs text-base-500">За возвраты поставщику: {{ totals.supplier_return|intcomma }} руб.</p>
+                {% endcomponent %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Ожидает расчёта" value=totals.pending suffix=" руб." %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="Отменено" value=totals.canceled suffix=" руб." %}
+                {% include "admin/pickup/pickupservicecharge/statistics_card.html" with title="База расчёта начислений" value=totals.charge_basis suffix=" руб." %}
+            </div>
+            <p class="text-sm text-base-500">Выдачи учитываются по дате выдачи товара, отправки ТК — по дате передачи в доставку, начисления — по дате расчёта. Стоимость включает скидки. Каждая отправленная единица учтена один раз за период, даже если позже доставлена или возвращена. Полная стоимость включает все товары заказов с выдачей или отправкой за период; каждый заказ учтён один раз. База расчёта взята из начислений за выдачи и отправки: для процента от суммы заказа это стоимость товаров, для процента от прибыли — прибыль. Даты операций и начислений могут отличаться.</p>
+            {% component "unfold/components/card.html" with title="По ПВЗ" %}
+                {% include "admin/pickup/pickupservicecharge/statistics_table.html" with rows=point_rows employees=False %}
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Начисления ПВЗ по сотрудникам" %}
+                <p class="mb-4 text-sm text-base-500">Выдачи относятся к выдавшему сотруднику, отправки — к сотруднику первой передачи товара ТК за период, начисления — к сотруднику, указанному в поле «Создал». Это вознаграждение ПВЗ за операции, а не зарплата сотрудника. Записи без сотрудника показаны отдельно. При обработке одного заказа несколькими сотрудниками заказ учитывается у каждого.</p>
+                {% include "admin/pickup/pickupservicecharge/statistics_table.html" with rows=staff_rows employees=True %}
+            {% endcomponent %}
+        {% endif %}
+    </div>
+{% endblock %}

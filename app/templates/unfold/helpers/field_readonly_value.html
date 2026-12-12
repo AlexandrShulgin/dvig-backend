@@ -1,0 +1,14 @@
+{% load admin_readonly %}
+{% with contents=field|admin_readonly_contents %}
+    <div class="{% if outline %}{{ form_classes.text_input }} !bg-base-50 dark:!bg-white/[.04]{% else %}readonly break-words {% if field.is_json %}max-w-4xl{% else %}max-w-2xl{% endif %} *:rounded-default{% endif %} {{ field.wrapper_class }} {{ wrapper_class }}">
+        {% if value %}
+            {{ value }}
+        {% elif not contents or contents == "None" %}
+            -
+        {% elif field.is_file %}
+            {% include "unfold/helpers/field_readonly_value_file.html" %}
+        {% else %}
+            {{ contents }}
+        {% endif %}
+    </div>
+{% endwith %}

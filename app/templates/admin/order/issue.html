@@ -1,0 +1,467 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold order_badges fulfillment_badges %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=order_url variant="secondary" icon="arrow_back" %}
+        Заказ #{{ order.number }}
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="w-full">
+        {# Сообщения рендерит базовый admin-шаблон Unfold — свой блок не нужен #}
+        <div class="lg:grid lg:grid-cols-3 lg:gap-5 lg:items-start">
+            {# ── Боковая колонка: контекст заказа (на мобильном — сверху) ── #}
+            <aside class="lg:col-start-3 lg:row-start-1">
+                {# ── Покупатель ── #}
+                <div class="mb-5 border border-base-200 dark:border-base-800 rounded-default p-4 flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-primary-600 dark:text-primary-400 text-xl">person</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-semibold text-base-900 dark:text-white truncate">
+                            {{ order.customer.get_full_name|default:order.customer.username }}
+                        </div>
+                        {% if order.customer.phone %}
+                            <a href="tel:{{ order.customer.phone }}"
+                               class="text-sm text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1 mt-0.5">
+                                <span class="material-symbols-outlined text-base leading-none">call</span>
+                                {{ order.customer.phone }}
+                            </a>
+                        {% endif %}
+                    </div>
+                    {% order_status_badge order %}
+                </div>
+                {% if is_transport_company %}
+                    <div class="mb-5 border border-base-200 dark:border-base-800 rounded-default p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-base-500 dark:text-base-400 mb-3">
+                            Транспортная компания
+                        </div>
+                        <div class="flex flex-col gap-3 text-sm">
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="text-base-500">ТК</span>
+                                <span class="font-medium text-base-900 dark:text-white text-right">{{ order.get_transport_company_code_display|default:"—" }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-4">
+                                <span class="text-base-500">Трек-номер</span>
+                                <span class="font-medium text-base-900 dark:text-white text-right">{{ order.tracking_number|default:"—" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+                {# Оплата: легаси-блок одношаговой выдачи (при активном сеансе скрыт) #}
+                {% if payment and not active_session %}
+                    <div class="mb-5 border border-base-200 dark:border-base-800 rounded-default overflow-hidden">
+                        <div class="px-4 py-3 bg-base-50 dark:bg-base-900 border-b border-base-200 dark:border-base-700 flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-base-500 dark:text-base-400">Оплата</span>
+                            {% if payment.status == "paid" %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400">
+                                    <span class="material-symbols-outlined text-sm leading-none">check_circle</span>
+                                    Оплачено
+                                </span>
+                            {% elif payment.status == "partially_refunded" %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-yellow-700 dark:text-yellow-400">
+                                    <span class="material-symbols-outlined text-sm leading-none">currency_exchange</span>
+                                    Частичный возврат
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                                    <span class="material-symbols-outlined text-sm leading-none">hourglass_empty</span>
+                                    Ожидает оплаты
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="px-4 py-4">
+                            <div class="flex flex-wrap gap-6 text-sm mb-4">
+                                <div>
+                                    <span class="text-base-500">Тип</span>
+                                    <div class="font-medium mt-0.5">{{ payment.get_payment_type_display }}</div>
+                                </div>
+                                <div>
+                                    <span class="text-base-500">Сумма заказа</span>
+                                    <div class="font-medium mt-0.5">{{ order.total_snapshot }} ₽</div>
+                                </div>
+                                {% if payment.status == "paid" %}
+                                    <div>
+                                        <span class="text-base-500">Оплачено</span>
+                                        <div class="font-medium text-green-700 dark:text-green-400 mt-0.5">
+                                            {{ payment.paid_amount }}
+                                            ₽
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {% if payment.refunded_amount %}
+                                    <div>
+                                        <span class="text-base-500">Возвращено</span>
+                                        <div class="font-medium text-yellow-700 dark:text-yellow-400 mt-0.5">
+                                            {{ payment.refunded_amount }}
+                                            ₽
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {# COD — способ оплаты #}
+                            {% if payment.is_cod and payment.status != "paid" %}
+                                {% if saved_card %}
+                                    <div class="flex items-center gap-3 bg-base-50 dark:bg-base-900 border border-base-200 dark:border-base-700 rounded-default px-4 py-3">
+                                        <span class="material-symbols-outlined text-base-500">credit_card</span>
+                                        <div class="flex-1">
+                                            <div class="text-sm font-medium">Автоспиcание с карты</div>
+                                            <div class="text-xs text-base-500 mt-0.5">
+                                                {{ saved_card.card_type_display }} •••• {{ saved_card.last4 }}
+                                                &nbsp;·&nbsp;
+                                                {{ saved_card.expires_month|stringformat:"02d" }}/{{ saved_card.expires_year }}
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xs text-base-500">К оплате</div>
+                                            <div class="font-bold text-base-900 dark:text-white"
+                                                 id="cod-amount-display">— ₽</div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    {# cannot_issue_reason уже выставлен в контексте #}
+                                {% endif %}
+                            {% endif %}
+                            {# Предоплата — уведомление о возврате #}
+                            {% if not payment.is_cod and payment.status == "paid" %}
+                                <div id="refund-notice"
+                                     role="alert"
+                                     class="hidden flex items-center gap-3 bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-200 border border-orange-300 dark:border-orange-700 rounded-default px-4 py-3 text-sm">
+                                    <span class="material-symbols-outlined" aria-hidden="true">currency_exchange</span>
+                                    <div>
+                                        Будет инициирован возврат&nbsp;
+                                        <span class="font-bold" id="refund-amount-display">0</span> ₽
+                                        за непринятые позиции
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+                {# ── Сеанс выдачи на ПВЗ: ожидание оплаты ── #}
+                {% if active_session %}
+                    <div class="mb-5 border border-base-200 dark:border-base-800 rounded-default overflow-hidden">
+                        <div class="px-4 py-3 bg-base-50 dark:bg-base-900 border-b border-base-200 dark:border-base-700 flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-base-500 dark:text-base-400">Оплата на ПВЗ</span>
+                            {% if session_paid %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400">
+                                    <span class="material-symbols-outlined text-sm leading-none">check_circle</span>
+                                    Оплачено
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                                    <span class="material-symbols-outlined text-sm leading-none">hourglass_empty</span>
+                                    Ожидает оплаты
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div class="px-4 py-4 flex flex-col gap-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-base-500">К оплате за выбранное</span>
+                                <span class="text-lg font-bold text-base-900 dark:text-white">{{ active_session.amount }} ₽</span>
+                            </div>
+                            {% if service_items %}
+                                <div class="border border-base-200 dark:border-base-800 rounded-default divide-y divide-base-100 dark:divide-base-800 text-sm">
+                                    {% for item in service_items %}
+                                        <div class="flex items-center justify-between px-3 py-2">
+                                            <span class="text-base-500">{{ item.name }}</span>
+                                            <span class="font-medium text-base-900 dark:text-white">{{ item.amount }} ₽</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if not session_paid %}
+                                {# Списание с привязанной карты клиента — выпадающий список #}
+                                {% if customer_cards %}
+                                    <form method="post" action="{{ pvz_charge_card_url }}" class="flex flex-col gap-2">
+                                        {% csrf_token %}
+                                        <label class="text-xs text-base-500">Списать с привязанной карты:</label>
+                                        <div class="flex items-center gap-2">
+                                            <select name="card_id"
+                                                    class="flex-1 rounded-default border border-base-300 dark:border-base-600 bg-white dark:bg-base-800 text-sm px-3 py-2">
+                                                {% for card in customer_cards %}
+                                                    <option value="{{ card.pk }}"
+                                                            {% if not card.is_active %}disabled{% endif %}
+                                                            {% if card.is_default and card.is_active %}selected{% endif %}>
+                                                        {{ card.card_type_display }} •••• {{ card.last4 }}{% if card.is_default %} · основная{% endif %}{% if not card.is_active %} · неактивна{% endif %}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit"
+                                                    class="inline-flex items-center gap-1 px-3 py-2 rounded-default text-sm font-medium bg-primary-600 hover:bg-primary-700 text-white">
+                                                <span class="material-symbols-outlined text-base leading-none">bolt</span>
+                                                Списать
+                                            </button>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                                {# Проверка статуса платежа после списания с карты #}
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <form method="post" action="{{ pvz_sync_payment_url }}">
+                                        {% csrf_token %}
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-2 px-4 py-2 rounded-default text-sm font-medium border border-base-300 dark:border-base-600 bg-white dark:bg-base-800 text-base-700 dark:text-base-300 hover:bg-base-50 dark:hover:bg-base-700">
+                                            <span class="material-symbols-outlined text-base leading-none">sync</span>
+                                            Проверить оплату
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+                {# ── Блокировка выдачи ── #}
+                {% if cannot_issue_reason %}
+                    {% include "admin/includes/alert.html" with variant="error" title="Выдача недоступна" message=cannot_issue_reason icon="block" extra_class="mb-5" only %}
+                {% endif %}
+            </aside>
+            {# ── Основная колонка: позиции к выдаче ── #}
+            <div class="lg:col-span-2 lg:col-start-1 lg:row-start-1">
+                {# ── Форма выдачи ── #}
+                <form method="post" id="issue-form">
+                    {% csrf_token %}
+                    {# Таблица единиц #}
+                    <fieldset class="module relative mb-5">
+                        {% include "unfold/helpers/inline_heading.html" with title="Позиции к выдаче" %}
+                        <div class="border border-base-200 dark:border-base-800 rounded-b-default overflow-hidden">
+                            {% if issuable_units %}
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-sm">
+                                        <thead>
+                                            <tr class="border-b border-base-200 dark:border-base-700 bg-base-50 dark:bg-base-900">
+                                                <th class="px-4 py-3 w-10">
+                                                    <input type="checkbox"
+                                                           id="select-all"
+                                                           class="accent-primary-600"
+                                                           title="Выбрать все"
+                                                           {% if active_session %}disabled{% endif %}>
+                                                </th>
+                                                <th class="px-4 py-3 text-left font-medium text-base-600 dark:text-base-400">Клиент забирает товар</th>
+                                                <th class="px-4 py-3 text-center font-medium text-base-600 dark:text-base-400 w-16">Ед.</th>
+                                                <th class="px-4 py-3 text-left font-medium text-base-600 dark:text-base-400 w-28">Статус</th>
+                                                <th class="px-4 py-3 text-right font-medium text-base-600 dark:text-base-400 w-24">Цена</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-base-100 dark:divide-base-800">
+                                            {% for unit in issuable_units %}
+                                                <tr class="hover:bg-base-50 dark:hover:bg-base-900/40 transition-colors"
+                                                    data-amount="{{ unit.retail_amount }}">
+                                                    <td class="px-4 py-3">
+                                                        <input type="checkbox" name="unit_ids" value="{{ unit.pk }}" class="accent-primary-600 unit-checkbox" {% if active_session %}{% if unit.pk in session_taken_ids %}checked{% endif %} disabled{% else %}checked{% endif %}>
+                                                    </td>
+                                                    <td class="px-4 py-3">
+                                                        <div class="flex items-center gap-3">
+                                                            {% include "admin/includes/product_thumb_gallery.html" with product=unit.product size=56 %}
+                                                            <div class="min-w-0">
+                                                                <div class="font-medium text-base-900 dark:text-white">{{ unit.product.name }}</div>
+                                                                {% include "admin/includes/product_meta.html" with product=unit.product class="text-xs text-base-500 mt-0.5" %}
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td class="px-4 py-3 text-center text-base-500">#{{ unit.unit_number }}</td>
+                                                    <td class="px-4 py-3">{% fulfillment_status_badge unit %}</td>
+                                                    <td class="px-4 py-3 text-right tabular-nums text-base-700 dark:text-base-300">
+                                                        {{ unit.retail_amount }} ₽
+                                                        {% if unit.order_item.discount_snapshot %}
+                                                            <div class="text-xs text-green-700 dark:text-green-400">скидка {{ unit.order_item.discount_snapshot }} ₽/ед.</div>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if service_items %}
+                                    <div class="border-t border-base-100 dark:border-base-800 bg-base-50 dark:bg-base-900/50 px-4 py-3">
+                                        <p class="text-xs font-medium text-base-500 uppercase tracking-wide mb-2">Услуги заказа</p>
+                                        <div class="flex flex-col gap-1 text-sm">
+                                            {% for item in service_items %}
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-base-600 dark:text-base-400">{{ item.name }}</span>
+                                                    <span class="font-medium text-base-900 dark:text-white">{{ item.amount }} ₽</span>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {# Итог по выбранному #}
+                                <div class="px-4 py-3 border-t border-base-100 dark:border-base-800 flex items-center justify-between text-sm">
+                                    <span class="text-base-500">
+                                        Выбрано: <span id="selected-count"
+                                                       class="font-semibold text-base-900 dark:text-white">{{ issuable_units|length }}</span> ед.
+                                    </span>
+                                    <span class="text-base-500">
+                                        Итого: <span id="selected-total"
+                                                     class="font-semibold text-base-900 dark:text-white">—</span> ₽
+                                    </span>
+                                </div>
+                                <div id="refused-warning"
+                                     role="alert"
+                                     class="hidden border-t border-orange-300 dark:border-orange-700 bg-orange-100 dark:bg-orange-500/20 px-4 py-3 text-sm text-orange-900 dark:text-orange-200">
+                                    <div class="mb-2">
+                                        Клиент отказывается от <span id="refused-count"
+                                                                     class="font-semibold">0</span> ед.
+                                        Эти товары будут отправлены в возврат.
+                                    </div>
+                                    <textarea name="refusal_reason"
+                                              rows="2"
+                                              placeholder="Причина отказа (необязательно, попадёт в историю возврата)"
+                                              class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 text-base-900 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark"></textarea>
+                                </div>
+                            {% else %}
+                                <div class="p-8 text-center text-base-500 text-sm">
+                                    <span class="material-symbols-outlined text-3xl text-base-300 dark:text-base-600 block mb-2">inbox</span>
+                                    Нет единиц, доступных для обработки
+                                </div>
+                            {% endif %}
+                            {# Завершённые единицы #}
+                            {% if already_issued_units %}
+                                <div class="border-t border-base-200 dark:border-base-700 px-4 py-3 bg-base-50 dark:bg-base-900/50">
+                                    <p class="text-xs font-medium text-base-500 uppercase tracking-wide mb-2">{{ done_units_label }} ранее</p>
+                                    <div class="flex flex-col gap-1">
+                                        {% for unit in already_issued_units %}
+                                            <span class="text-xs text-base-400">
+                                                {{ unit.product }} #{{ unit.unit_number }}
+                                                {% if unit.issued_by %}— {{ unit.issued_by.get_full_name|default:unit.issued_by.
+                                                    username }}{% endif %}
+                                                {% if unit.issued_at %}&nbsp;{{ unit.issued_at|date:"d.m.Y H:i" }}{% endif %}
+                                                    </span>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                            {% endif %}
+                        </div>
+                    </fieldset>
+                </form>
+                {# ── Нижняя панель действий (общая для всех состояний) ── #}
+                <div class="flex flex-wrap items-center justify-end gap-3">
+                    {% component "unfold/components/button.html" with href=order_url variant="secondary" %}
+                        Отмена
+                    {% endcomponent %}
+                    {% if active_session %}
+                        {# Оплачено → только завершение; ожидает оплаты → только отмена сеанса #}
+                        {% if session_paid %}
+                            <form method="post" action="{{ pvz_complete_url }}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="inline-flex items-center gap-2 px-4 py-2 rounded-default text-sm font-medium bg-green-600 hover:bg-green-700 text-white">
+                                    <span class="material-symbols-outlined text-base leading-none">check_circle</span>
+                                    Завершить выдачу
+                                </button>
+                            </form>
+                        {% else %}
+                            <form method="post" action="{{ pvz_cancel_session_url }}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="inline-flex items-center gap-2 px-4 py-2 rounded-default text-sm font-medium text-red-600 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20">
+                                    <span class="material-symbols-outlined text-base leading-none">close</span>
+                                    Отменить сеанс
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% elif issuable_units %}
+                        {% if can_issue %}
+                            {% component "unfold/components/button.html" with submit=1 form="issue-form" variant="primary" icon="check_circle" %}
+                                {{ issue_action_label }}
+                            {% endcomponent %}
+                        {% endif %}
+                        {% if can_start_session %}
+                            <button type="submit"
+                                    form="issue-form"
+                                    formaction="{{ pvz_start_session_url }}"
+                                    class="inline-flex items-center gap-2 px-4 py-2 rounded-default text-sm font-medium bg-primary-600 hover:bg-primary-700 text-white">
+                                <span class="material-symbols-outlined text-base leading-none">arrow_forward</span>
+                                Далее — оплата на ПВЗ
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {# /основная колонка #}
+        </div>
+        {# /grid #}
+    </div>
+    {# /content-main #}
+    <script>
+        (function () {
+            const selectAll = document.getElementById('select-all');
+            const checkboxes = Array.from(document.querySelectorAll('.unit-checkbox'));
+            const countEl = document.getElementById('selected-count');
+            const totalEl = document.getElementById('selected-total');
+            const codAmountEl = document.getElementById('cod-amount-display');
+            const refundAmountEl = document.getElementById('refund-amount-display');
+            const refundNoticeEl = document.getElementById('refund-notice');
+            const refusedWarningEl = document.getElementById('refused-warning');
+            const refusedCountEl = document.getElementById('refused-count');
+            const issueForm = document.getElementById('issue-form');
+            const isPrepaid = {% if payment and not payment.is_cod %}true{% else %}false{% endif %};
+            const serviceTotal = {{ service_total|default:0 }};
+
+            function getAmount(cb) {
+                const row = cb.closest('tr');
+                return row ? parseInt(row.dataset.amount || '0', 10) : 0;
+            }
+
+            function formatMoney(n) {
+                return n.toLocaleString('ru-RU');
+            }
+
+            function update() {
+                const checked = checkboxes.filter(cb => cb.checked);
+                const unchecked = checkboxes.filter(cb => !cb.checked);
+
+                const selectedTotal = checked.reduce((s, cb) => s + getAmount(cb), 0) + serviceTotal;
+                const refundTotal = unchecked.reduce((s, cb) => s + getAmount(cb), 0);
+
+                if (countEl) countEl.textContent = checked.length;
+                if (totalEl) totalEl.textContent = formatMoney(selectedTotal);
+                if (refusedCountEl) refusedCountEl.textContent = unchecked.length;
+                if (refusedWarningEl) refusedWarningEl.classList.toggle('hidden', unchecked.length === 0);
+
+                // COD: сумма к оплате = выбранные единицы
+                if (codAmountEl) codAmountEl.textContent = formatMoney(selectedTotal) + ' ₽';
+
+                // Предоплата: возврат за непринятые
+                if (isPrepaid) {
+                    if (refundAmountEl) refundAmountEl.textContent = formatMoney(refundTotal);
+                    if (refundNoticeEl) {
+                        refundNoticeEl.classList.toggle('hidden', refundTotal === 0);
+                    }
+                }
+
+                // Синхронизируем «Выбрать все»
+                if (selectAll) {
+                    if (checked.length === 0) {
+                        selectAll.checked = false;
+                        selectAll.indeterminate = false;
+                    } else if (checked.length === checkboxes.length) {
+                        selectAll.checked = true;
+                        selectAll.indeterminate = false;
+                    } else {
+                        selectAll.checked = false;
+                        selectAll.indeterminate = true;
+                    }
+                }
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checkboxes.forEach(cb => {
+                        cb.checked = selectAll.checked;
+                    });
+                    update();
+                });
+            }
+            checkboxes.forEach(cb => cb.addEventListener('change', update));
+            if (issueForm) {
+                issueForm.addEventListener('submit', function (event) {
+                    const refusedCount = checkboxes.filter(cb => !cb.checked).length;
+                    if (refusedCount > 0 && !window.confirm(`Клиент отказывается от ${refusedCount} ед. товара. Продолжить?`)) {
+                        event.preventDefault();
+                    }
+                });
+            }
+            update();
+        })();
+    </script>
+    {% include "admin/includes/image_lightbox.html" %}
+{% endblock %}

@@ -1,0 +1,12 @@
+/* GIS MAPS | https://github.com/unfoldadmin/django-unfold/issues/779 */
+
+.dj_map_wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.dj_map {
+    width: 800px;
+    height: 400px;
+}

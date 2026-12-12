@@ -1,0 +1,33 @@
+{% if supplier_products %}
+    <section class="mt-6" aria-labelledby="supplier-products-title">
+        <h2 id="supplier-products-title"
+            class="mb-3 font-semibold text-font-important-light dark:text-font-important-dark">
+            Товары поставщиков
+        </h2>
+        <div class="overflow-x-auto rounded-default border border-base-200 dark:border-base-800">
+            <table class="w-full text-left">
+                <thead class="bg-base-50 dark:bg-base-900">
+                    <tr>
+                        <th scope="col" class="px-3 py-2">Поставщик</th>
+                        <th scope="col" class="px-3 py-2">Артикул / маркировка</th>
+                        <th scope="col" class="px-3 py-2">Товар</th>
+                        <th scope="col" class="px-3 py-2">Статус</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in supplier_products %}
+                        <tr class="border-t border-base-200 dark:border-base-800">
+                            <td class="px-3 py-2">{{ row.supplier }}</td>
+                            <td class="px-3 py-2">{{ row.code|default:"—" }}</td>
+                            <td class="px-3 py-2">
+                                <a class="text-primary-600 underline dark:text-primary-500"
+                                   href="{{ row.url }}">{{ row.name }}</a>
+                            </td>
+                            <td class="px-3 py-2">{{ row.is_active|yesno:"Активен,Неактивен" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}

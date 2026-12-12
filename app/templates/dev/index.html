@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Диагностика и инструменты разработки ДВИГ.РУ">
+        <title>DEV tools</title>
+        <style>
+            :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+            * { box-sizing: border-box; }
+            body { margin: 0; background: #111827; color: #e5e7eb; }
+            main { max-width: 1050px; margin: auto; padding: 32px 24px 64px; }
+            header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+            h1, h2 { margin: 0; color: #fff; }
+            h2 { margin-bottom: 14px; font-size: 17px; }
+            a { color: #7dd3fc; }
+            .muted { color: #9ca3af; }
+            .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+            .panel { margin-top: 28px; }
+            .card { padding: 16px; border: 1px solid #374151; border-radius: 9px; background: #182230; }
+            .tool { display: block; color: #e5e7eb; text-decoration: none; }
+            .tool:hover { border-color: #38bdf8; }
+            .tool strong { display: block; margin-bottom: 5px; color: #7dd3fc; }
+            dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; margin: 0; }
+            dt { color: #9ca3af; }
+            dd { margin: 0; overflow-wrap: anywhere; }
+            .status { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+            .ok { color: #34d399; }
+            .error { color: #f87171; }
+            .duration { color: #9ca3af; font-size: 12px; }
+            label { display: block; margin: 14px 0 6px; }
+            input { width: 100%; max-width: 400px; padding: 10px; border: 1px solid #6b7280; border-radius: 5px; background: #111827; color: #fff; }
+            button { margin-top: 18px; padding: 10px 16px; border: 0; border-radius: 5px; background: #7dd3fc; color: #111827; cursor: pointer; }
+            .errorlist { color: #f87171; }
+            @media (max-width: 560px) { header { align-items: flex-start; flex-direction: column; } }
+        </style>
+    </head>
+    <body>
+        <main>
+            <header>
+                <div>
+                    <h1>DEV tools</h1>
+                    <div class="muted">{{ system.environment }} · только для суперпользователей</div>
+                </div>
+                <a href="{% url 'debug-index' %}">Обновить проверки</a>
+            </header>
+
+            {% for message in messages %}<p class="card" role="status">{{ message }}</p>{% endfor %}
+
+            <section class="panel">
+                <h2>Инструменты</h2>
+                <div class="grid">
+                    <a class="card tool"
+                       href="{% url 'debug-websocket-console' %}"><strong>WebSocket console</strong>Подключение, журнал событий и отправка JSON-команд</a>
+                    <a class="card tool"
+                       href="{% url 'debug-api-console' %}"><strong>API console</strong>Интерактивные HTTP-запросы к API</a>
+                    <a class="card tool"
+                       href="{% url 'debug-db-audit' %}"><strong>DB audit</strong>Состояние PostgreSQL и обслуживающие операции</a>
+                    <a class="card tool"
+                       href="{% url 'chat-websocket-docs' %}"><strong>WebSocket docs</strong>Контракт событий чата</a>
+                    <a class="card tool"
+                       href="{% url 'dvig:openapi-view' %}"><strong>OpenAPI</strong>Документация HTTP API</a>
+                    <a class="card tool"
+                       href="{% url 'admin:index' %}"><strong>Admin</strong>Вернуться в административную панель</a>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Проверки</h2>
+                <div class="grid">
+                    {% for check in checks %}
+                        <article class="card">
+                            <div class="status">
+                                <strong>{{ check.label }}</strong>
+                                <span class="{{ check.status }}">{{ check.status|upper }}</span>
+                            </div>
+                            <div class="muted">{{ check.details }}</div>
+                            <div class="duration">{{ check.duration_ms }} ms</div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel card">
+                <h2>Приложение</h2>
+                <dl>
+                    <dt>Environment</dt>
+                    <dd>
+                        {{ system.environment }}
+                    </dd>
+                    <dt>DEBUG</dt>
+                    <dd>
+                        {{ system.debug }}
+                    </dd>
+                    <dt>Release</dt>
+                    <dd>
+                        {{ system.release }}
+                    </dd>
+                    <dt>Python</dt>
+                    <dd>
+                        {{ system.python }}
+                    </dd>
+                    <dt>Django</dt>
+                    <dd>
+                        {{ system.django }}
+                    </dd>
+                </dl>
+            </section>
+
+            <section class="panel card">
+                <h2>Тестирование входа по телефону</h2>
+                <p class="muted">Сбросьте ограничения для номера и начните вход заново. Все текущие проверки этого номера станут недействительными. Сброс сам по себе не отправляет SMS.</p>
+                <form method="post" action="{% url 'debug-phone-auth-reset' %}">
+                    {% csrf_token %}
+                    {{ phone_auth_reset_form.non_field_errors }}
+                    {% for field in phone_auth_reset_form %}
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {{ field.errors }}
+                    {% endfor %}
+                    <p class="muted">IP необязателен. Если указать его, ограничения входа и отправки для этого IP сбросятся для всех номеров. Для IPv6 действует подсеть, настроенная в системе. Лимиты SMS Aero не изменяются.</p>
+                    <button type="submit">Сбросить ограничения и начать заново</button>
+                </form>
+            </section>
+        </main>
+    </body>
+</html>

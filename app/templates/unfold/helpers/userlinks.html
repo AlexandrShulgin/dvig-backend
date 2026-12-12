@@ -1,0 +1,22 @@
+{% load i18n static unfold %}
+
+<div class="flex flex-row gap-3 items-center ml-auto">
+    {% if pickup_point_switcher_form %}
+        {{ pickup_point_switcher_form.media }}
+        <form method="post" action="{{ pickup_point_switcher_url }}" class="block min-w-0" title="Текущий ПВЗ">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {{ pickup_point_switcher_form.pickup_point }}
+        </form>
+    {% endif %}
+
+    {% if environment %}
+        {% include "unfold/helpers/label.html" with text=environment.0 type=environment.1 %}
+    {% endif %}
+
+    {% action_list %}
+
+    {% if nav_global_side %}
+        {{ nav_global_side }}
+    {% endif %}
+</div>

@@ -1,0 +1,58 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-5">
+        <nav aria-label="Очереди заказов" class="flex flex-wrap gap-2">
+            {% for key, label in queues.items %}
+                <a href="?queue={{ key }}"
+                   {% if key == queue %}aria-current="page"{% endif %}
+                   class="rounded-default border px-3 py-2 {% if key == queue %}border-primary-600 text-primary-700 dark:text-primary-400{% else %}border-base-200 dark:border-base-700{% endif %}">
+                    {{ label }}
+                </a>
+            {% endfor %}
+        </nav>
+        <div>
+            <p class="font-semibold">{{ responsible }} · {{ page.paginator.count }}</p>
+            <p>{{ next_step }}</p>
+        </div>
+        {% if rows %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="border-b border-base-200 dark:border-base-700">
+                            <th scope="col" class="p-3">Заказ</th>
+                            <th scope="col" class="p-3">Что проверить</th>
+                            <th scope="col" class="p-3">В ожидании</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr class="border-b border-base-200 dark:border-base-700">
+                                <td class="p-3">
+                                    <a href="{{ row.url }}"
+                                       class="font-semibold text-primary-700 dark:text-primary-400">№{{ row.number }}</a>
+                                </td>
+                                <td class="p-3">{{ row.detail }}</td>
+                                <td class="p-3">
+                                    <time datetime="{{ row.waiting_since|date:'c' }}">{{ row.waiting_since|timesince }}</time>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>В этой очереди пока нет записей.</p>
+        {% endif %}
+        {% if page.has_other_pages %}
+            <nav aria-label="Страницы очереди" class="flex flex-wrap items-center gap-4">
+                {% if page.has_previous %}
+                    <a href="?queue={{ queue }}&amp;page={{ page.previous_page_number }}">Назад</a>
+                {% endif %}
+                <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a href="?queue={{ queue }}&amp;page={{ page.next_page_number }}">Далее</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

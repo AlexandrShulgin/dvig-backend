@@ -1,0 +1,28 @@
+<div class="flex flex-col gap-3">
+    <div class="formset-wrapper border border-base-200 overflow-x-auto relative shadow-xs dark:border-base-800 rounded-default scrollbar-default">
+        {{ inline_admin_formset.formset.management_form }}
+        {% include "unfold/helpers/edit_inline/inline_errors.html" %}
+        <table id="{{ inline_admin_formset.formset.prefix }}-data"
+               class="bg-white dark:bg-base-900 formset group/formset-parent w-full"
+               data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
+            {% include "unfold/helpers/edit_inline/tabular_heading.html" %}
+            {% for inline_admin_form in inline_admin_formset %}
+                {% if inline_admin_form.original %}
+                    {% ifchanged inline_admin_form.original.warehouse_id %}
+                        <tbody>
+                            <tr>
+                                <th colspan="100"
+                                    scope="rowgroup"
+                                    class="border-t-2 border-primary-500 bg-base-100 px-3 py-3 text-left font-semibold text-font-important-light dark:bg-base-800 dark:text-font-important-dark">
+                                    Склад: {{ inline_admin_form.original.warehouse }}
+                                </th>
+                            </tr>
+                        </tbody>
+                    {% endifchanged %}
+                {% endif %}
+                {% include "unfold/helpers/edit_inline/tabular_group.html" %}
+            {% endfor %}
+            {% include "unfold/helpers/edit_inline/tabular_footer.html" %}
+        </table>
+    </div>
+</div>

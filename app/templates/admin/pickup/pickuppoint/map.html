@@ -1,0 +1,90 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=changelist_url variant="secondary" icon="arrow_back" %}
+        ПВЗ
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="w-full">
+        <div class="mb-5">
+            <div>
+                <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+                <p class="leading-relaxed mt-2 text-sm text-base-500">
+                    Все сетевые ПВЗ с координатами. Клик по маркеру открывает карточку ПВЗ.
+                </p>
+                <p class="mt-1 text-xs text-base-500">
+                    <span class="text-green-600 dark:text-green-400">Активные: {{ active_count }}</span>
+                    <span class="mx-2 text-base-300">/</span>
+                    <span class="text-red-600 dark:text-red-400">Деактивированные: {{ inactive_count }}</span>
+                </p>
+                <div class="mt-3">
+                    {% component "unfold/components/button.html" with href=slide_generator_url variant="secondary" icon="image" %}
+                        Проверить генерацию слайда
+                    {% endcomponent %}
+                </div>
+            </div>
+        </div>
+        {% if yandex_maps_api_key %}
+            <div class="overflow-hidden rounded-default border border-base-200 bg-white dark:bg-base-900 dark:border-base-800">
+                <div id="pickup-points-map" class="w-full" style="height: min(72vh, 760px); min-height: 520px"></div>
+            </div>
+            {{ pickup_points|json_script:"pickup-points-data" }}
+            <script src="https://api-maps.yandex.ru/2.1/?apikey={{ yandex_maps_api_key|urlencode }}&lang=ru_RU"></script>
+            <script>
+                (function () {
+                    const pointsElement = document.getElementById('pickup-points-data');
+                    const mapElement = document.getElementById('pickup-points-map');
+
+                    if (!pointsElement || !mapElement || !window.ymaps) {
+                        return;
+                    }
+
+                    const points = JSON.parse(pointsElement.textContent || '[]');
+                    const defaultCenter = [56.8389, 60.6057];
+
+                    ymaps.ready(function () {
+                        const map = new ymaps.Map(mapElement, {
+                            center: points.length ? [points[0].lat, points[0].lon] : defaultCenter,
+                            zoom: points.length ? 10 : 5,
+                            controls: ['zoomControl', 'fullscreenControl']
+                        });
+
+                        if (!points.length) {
+                            return;
+                        }
+
+                        const collection = new ymaps.GeoObjectCollection();
+
+                        points.forEach(function (point) {
+                            const status = point.is_active ? 'Активен' : 'Деактивирован';
+                            const placemark = new ymaps.Placemark(
+                                [point.lat, point.lon],
+                                {
+                                    hintContent: point.name + ' - ' + status
+                                },
+                                {
+                                    preset: 'islands#circleDotIcon',
+                                    iconColor: point.is_active ? '#16a34a' : '#dc2626'
+                                }
+                            );
+
+                            placemark.events.add('click', function () {
+                                window.location.href = point.url;
+                            });
+                            collection.add(placemark);
+                        });
+
+                        map.geoObjects.add(collection);
+                        map.setBounds(collection.getBounds(), {
+                            checkZoomRange: true,
+                            zoomMargin: 40
+                        });
+                    });
+                })();
+            </script>
+        {% else %}
+            {% include "admin/includes/alert.html" with variant="error" title="Карта недоступна" message="Не задан YANDEX_MAPS_API_KEY. Добавьте ключ в настройки, чтобы открыть карту ПВЗ." only %}
+        {% endif %}
+    </div>
+{% endblock %}

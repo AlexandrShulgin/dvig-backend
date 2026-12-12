@@ -1,0 +1,9 @@
+services:
+  django-web:
+    environment:
+      LOAD_TEST_MODE: "true"
+      # Dev .env использует один worker и autoreload, поэтому измеряет очередь
+      # локального сервера, а не production-подобную пропускную способность.
+      GUNICORN_RELOAD: "0"
+      GUNICORN_WORKERS: "${LOADTEST_GUNICORN_WORKERS:-3}"
+      GUNICORN_THREADS: "${LOADTEST_GUNICORN_THREADS:-4}"

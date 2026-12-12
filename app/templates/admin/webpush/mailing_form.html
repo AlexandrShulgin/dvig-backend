@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% load i18n unfold %}
+{% block content %}
+    <div class="mx-auto max-w-4xl">
+        <div class="mb-8">
+            <h1 class="font-semibold text-2xl text-font-important-light dark:text-font-important-dark">
+                Массовая WebPush-рассылка
+            </h1>
+            <p class="mt-2 text-font-subtle-light dark:text-font-subtle-dark">
+                Уведомление будет отправлено в фоне всем активным подпискам выбранной аудитории.
+            </p>
+        </div>
+        <div class="grid gap-4 mb-8 md:grid-cols-3">
+            <div class="border border-base-200 p-4 rounded-default dark:border-base-800">
+                <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">Все активные</div>
+                <div class="font-semibold mt-1 text-2xl">{{ audience_counts.all }}</div>
+            </div>
+            <div class="border border-base-200 p-4 rounded-default dark:border-base-800">
+                <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">Сотрудники</div>
+                <div class="font-semibold mt-1 text-2xl">{{ audience_counts.staff }}</div>
+            </div>
+            <div class="border border-base-200 p-4 rounded-default dark:border-base-800">
+                <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">Авторизованные</div>
+                <div class="font-semibold mt-1 text-2xl">{{ audience_counts.authenticated }}</div>
+            </div>
+        </div>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="border border-base-200 mb-6 p-6 rounded-default shadow-sm dark:border-base-800">
+                {% for field in form %}
+                    {% include "unfold/helpers/field.html" with field=field %}
+                {% endfor %}
+            </div>
+            <div class="flex gap-3 justify-end">
+                {% url 'admin:webpush_usersubscription_changelist' as subscriptions_url %}
+                {% component "unfold/components/button.html" with href=subscriptions_url variant="secondary" %}
+                    Отмена
+                {% endcomponent %}
+                {% component "unfold/components/button.html" with submit=1 variant="primary" icon="send" %}
+                    Поставить в очередь
+                {% endcomponent %}
+            </div>
+        </form>
+    </div>
+{% endblock %}

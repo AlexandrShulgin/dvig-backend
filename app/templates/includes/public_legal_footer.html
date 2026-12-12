@@ -1,0 +1,13 @@
+<footer class="legal-footer">
+    <p>{{ company_name }}</p>
+    <p>ОГРН {{ company_ogrn }} · ИНН {{ company_inn }}</p>
+    <p>{{ company_address }}</p>
+    <p>
+        <a href="mailto:{{ support_email }}">{{ support_email }}</a> ·
+        <a href="tel:{{ support_phone_href }}">{{ support_phone }}</a>
+    </p>
+    <nav class="legal-links" aria-label="Юридическая информация">
+        <a href="{{ privacy_url }}">Политика конфиденциальности</a>
+        <a href="{{ terms_url }}">Условия продажи</a>
+    </nav>
+</footer>

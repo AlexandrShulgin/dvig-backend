@@ -1,0 +1,6 @@
+{% if issue_blocked_reason %}
+    <br>
+    <div class="form-row">
+        {% include "admin/includes/alert.html" with variant="warning" title=issue_blocked_reason.title message=issue_blocked_reason.message icon="error_outline" extra_class="mb-6" only %}
+    </div>
+{% endif %}

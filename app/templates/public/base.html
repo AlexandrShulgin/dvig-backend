@@ -1,0 +1,47 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="robots" content="noindex, nofollow">
+        <meta name="description" content="ДВИГ.РУ — интернет-магазин автозапчастей">
+        <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml" sizes="32x32">
+        <link rel="manifest" href="{% url 'manifest.webmanifest' %}" crossorigin="use-credentials">
+        <script src="{% static 'unfold/js/pwa.js' %}" defer></script>
+        <title>{% block title %}ДВИГ.РУ{% endblock %}</title>
+        <link rel="stylesheet" href="{% static 'css/public-order.css' %}">
+        <link rel="stylesheet" href="{% static 'css/test-stand.css' %}">
+    </head>
+    <body>
+        {# TODO: {% include "includes/test_stand_banner.html" %} #}
+        {% include "includes/public_brand_stage.html" %}
+        {% block body %}{% endblock %}
+        <script>
+    (function () {
+{% block script_top %}{% endblock %}
+        var notifyBtn = document.getElementById('notify-btn');
+        function removeNotifyBtn() {
+            if (notifyBtn) notifyBtn.remove();
+        }
+
+        if (notifyBtn && 'Notification' in window) {
+            if (Notification.permission === 'granted') {
+                removeNotifyBtn();
+                return;
+            }
+
+            notifyBtn.addEventListener('click', function () {
+                Notification.requestPermission().then(function (perm) {
+                    if (perm === 'granted') {
+                        removeNotifyBtn();
+                    }
+                });
+            });
+        } else if (notifyBtn) {
+            removeNotifyBtn();
+        }
+    })();
+        </script>
+    </body>
+</html>

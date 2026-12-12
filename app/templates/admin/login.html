@@ -1,0 +1,27 @@
+{% extends "admin/login.html" %}
+{% load i18n unfold admin_socialaccount %}
+{% block base %}
+    {# TODO: {% include "includes/test_stand_banner.html" %} #}
+    {{ block.super }}
+{% endblock %}
+{% block login_after %}
+    {{ block.super }}
+    {% with admin_next=request.GET.next|default:"/admin/" %}
+        {% safe_provider_login_url "vk" process="login" next=admin_next as vk_url %}
+        {% safe_provider_login_url "yandex" process="login" next=admin_next as yandex_url %}
+        {% if vk_url or yandex_url %}
+            <div class="mt-4 flex gap-2">
+                {% if vk_url %}
+                    {% component "unfold/components/button.html" with href=vk_url variant="secondary" class="flex-1 justify-center" %}
+                        ВКонтакте
+                    {% endcomponent %}
+                {% endif %}
+                {% if yandex_url %}
+                    {% component "unfold/components/button.html" with href=yandex_url variant="secondary" class="flex-1 justify-center" %}
+                        Яндекс
+                    {% endcomponent %}
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endwith %}
+{% endblock %}

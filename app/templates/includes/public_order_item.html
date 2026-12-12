@@ -1,0 +1,47 @@
+<li class="order-item">
+    <div class="order-item-main">
+        {% if item.images %}
+            {% if item.product_url %}
+                <a class="order-item-media" href="{{ item.product_url }}" aria-label="{{ item.name }}">
+                    <img class="order-item-image" src="{{ item.images.0 }}" alt="" loading="lazy">
+                </a>
+            {% else %}
+                <img class="order-item-image"
+                     src="{{ item.images.0 }}"
+                     alt="Фото товара {{ item.name }}"
+                     loading="lazy">
+            {% endif %}
+        {% else %}
+            <div class="order-item-image order-item-placeholder">Нет фото</div>
+        {% endif %}
+        <div class="order-item-product">
+            {% if item.brand %}<p class="order-item-brand">{{ item.brand }}</p>{% endif %}
+            <h3>{% if item.product_url %}<a href="{{ item.product_url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h3>
+            {% if item.sku or item.oem %}
+                <div class="order-item-codes">
+                    {% if item.sku %}<span>Арт. {{ item.sku }}</span>{% endif %}
+                    {% if item.oem %}<span>OEM {{ item.oem }}</span>{% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="order-item-summary">
+        {% if pickup %}
+            {% if item.taken %}
+                <span class="status">Забираю</span>
+            {% else %}
+                <span class="status status-canceled">Отказ</span>
+            {% endif %}
+        {% else %}
+            <span>{{ item.quantity }} шт. × {{ item.price|floatformat:"-2g" }} ₽</span>
+        {% endif %}
+        {% if not pickup or item.taken %}
+            <div class="order-item-cost">
+                <strong>{{ item.amount|floatformat:"-2g" }} ₽</strong>
+                {% if item.discount %}
+                    <small>{% if pickup %}скидка {{ item.discount|floatformat:"-2g" }} ₽{% else %}скидка {{ item.discount|floatformat:"-2g" }} ₽/шт.{% endif %}</small>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</li>

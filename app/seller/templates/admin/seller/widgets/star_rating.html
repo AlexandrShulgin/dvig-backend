@@ -1,0 +1,11 @@
+<div class="review-star-rating" role="radiogroup" aria-label="Оценка">
+    {% for group, options, index in widget.optgroups %}
+        {% for option in options %}
+            {% include "django/forms/widgets/input.html" with widget=option %}
+            <label for="{{ option.attrs.id }}" title="{{ option.label }} из 5">
+                <span aria-hidden="true">★</span>
+                <span class="review-star-rating-label">{{ option.label }} из 5</span>
+            </label>
+        {% endfor %}
+    {% endfor %}
+</div>

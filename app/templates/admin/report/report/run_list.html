@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=history_url variant="secondary" icon="history" %}
+        История отчетов
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-6">
+        <div class="flex flex-col gap-2">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">Формирование отчетов</h1>
+            <p class="leading-relaxed text-sm text-base-500">
+                Отчет ставится в очередь Celery, формируется в Excel и сохраняется в приватном хранилище.
+            </p>
+        </div>
+        <div class="flex flex-col gap-6">
+            {% for group in report_groups %}
+                <section class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="font-semibold text-font-important-light dark:text-font-important-dark">{{ group.title }}</h2>
+                        <span class="text-xs text-base-500">{{ group.reports|length }}</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-default border border-base-200 dark:border-base-800">
+                        <table class="w-full text-sm">
+                            <thead class="bg-base-50 text-left text-xs uppercase text-base-500 dark:bg-base-900">
+                                <tr>
+                                    <th class="px-3 py-2 font-medium">Отчет</th>
+                                    <th class="px-3 py-2 font-medium">Фильтры</th>
+                                    <th class="px-3 py-2 font-medium text-right"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-base-200 dark:divide-base-800">
+                                {% for report in group.reports %}
+                                    <tr class="hover:bg-base-50 dark:hover:bg-base-900">
+                                        <td class="px-3 py-2">
+                                            <div class="font-medium text-font-important-light dark:text-font-important-dark">
+                                                {{ report.description|default:report.name }}
+                                            </div>
+                                            <div class="font-mono text-xs text-base-500">{{ report.name }}</div>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            {% if report.parameter_labels %}
+                                                {{ report.parameter_labels|join:", " }}
+                                            {% else %}
+                                                <span class="text-base-500">Не требуются</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-3 py-2 text-right whitespace-nowrap">
+                                            {% component "unfold/components/button.html" with href=report.url variant="primary" size="sm" icon="description" %}
+                                                Сформировать
+                                            {% endcomponent %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% empty %}
+                <div class="border border-base-200 p-4 rounded-default text-sm text-base-500 dark:border-base-800">
+                    Нет зарегистрированных отчетов.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

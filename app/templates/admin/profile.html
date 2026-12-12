@@ -1,0 +1,140 @@
+{% extends "unfold/layouts/base_simple.html" %}
+{% load i18n unfold static socialaccount %}
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+{# base_simple не подключает брендинг сайдбара (это делает base.html), поэтому добавляем сами #}
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="w-full">
+        {{ profile_form.media }}
+        {% url 'admin:index' as admin_index_url %}
+        <div class="mb-4">
+            {% component "unfold/components/button.html" with href=admin_index_url variant="secondary" icon="arrow_back" %}
+                На главную
+            {% endcomponent %}
+        </div>
+        {% if messages %}
+            <div class="mb-4 flex flex-col gap-2">
+                {% for message in messages %}
+                    {% include "admin/includes/alert.html" with variant=message.tags message=message only %}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="mb-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
+            {# ─────────────── Карточка: Профиль ─────────────── #}
+            <section class="rounded-default border border-base-200 bg-white p-6 dark:border-base-800 dark:bg-base-900 xl:col-span-2">
+                <div class="mb-5 flex items-center gap-4">
+                    {% if request.user.avatar_url %}
+                        <img src="{{ request.user.avatar_url }}"
+                             alt="avatar"
+                             class="h-16 w-16 rounded-full object-cover border border-base-200 dark:border-base-700">
+                    {% else %}
+                        <span class="flex h-16 w-16 items-center justify-center rounded-full bg-base-100 text-2xl text-base-500 dark:bg-base-800">
+                            <span class="material-symbols-outlined">account_circle</span>
+                        </span>
+                    {% endif %}
+                    <div>
+                        <h2 class="text-lg font-semibold text-font-important-light dark:text-font-important-dark">{{ request.user.full_name|default:request.user.username }}</h2>
+                        <p class="text-sm text-base-500">{{ request.user.email|default:request.user.phone }}</p>
+                    </div>
+                </div>
+                <form method="post" enctype="multipart/form-data" action="{{ profile_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="form" value="profile">
+                    {% for error in profile_form.non_field_errors %}
+                        <p class="mb-3 text-sm text-red-600">{{ error }}</p>
+                    {% endfor %}
+                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                        {# Слева — ФИО #}
+                        <div class="flex flex-col gap-5">
+                            {% include "admin/includes/profile_field.html" with field=profile_form.last_name %}
+                            {% include "admin/includes/profile_field.html" with field=profile_form.first_name %}
+                            {% include "admin/includes/profile_field.html" with field=profile_form.middle_name %}
+                        </div>
+                        {# Справа — пол и дата рождения #}
+                        <div class="flex flex-col gap-5">
+                            {% include "admin/includes/profile_field.html" with field=profile_form.gender %}
+                            {% include "admin/includes/profile_field.html" with field=profile_form.birthday %}
+                        </div>
+                        {# Аватар — на всю ширину #}
+                        <div class="md:col-span-2">
+                            {% include "admin/includes/profile_field.html" with field=profile_form.avatar %}
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        {% component "unfold/components/button.html" with submit=1 variant="primary" icon="save" %}
+                            Сохранить профиль
+                        {% endcomponent %}
+                    </div>
+                </form>
+            </section>
+            {# ─────────────── Карточка: Смена пароля ─────────────── #}
+            <section class="rounded-default border border-base-200 bg-white p-6 dark:border-base-800 dark:bg-base-900">
+                <h2 class="mb-1 text-lg font-semibold text-font-important-light dark:text-font-important-dark">Смена пароля</h2>
+                <p class="mb-5 text-sm text-base-500">Введите текущий пароль и дважды новый.</p>
+                <form method="post" action="{{ profile_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="form" value="password">
+                    {% for error in password_form.non_field_errors %}
+                        <p class="mb-3 text-sm text-red-600">{{ error }}</p>
+                    {% endfor %}
+                    <div class="flex flex-col gap-5">
+                        {% for field in password_form %}
+                            {% include "admin/includes/profile_field.html" with field=field %}
+                        {% endfor %}
+                    </div>
+                    <div class="mt-6">
+                        {% component "unfold/components/button.html" with submit=1 variant="primary" icon="lock_reset" %}
+                            Изменить пароль
+                        {% endcomponent %}
+                    </div>
+                </form>
+            </section>
+            {# ─────────────── Карточка: Соцсети ─────────────── #}
+            <section class="rounded-default border border-base-200 bg-white p-6 dark:border-base-800 dark:bg-base-900">
+                <h2 class="mb-1 text-lg font-semibold text-font-important-light dark:text-font-important-dark">Соцсети для входа</h2>
+                <p class="mb-5 text-sm text-base-500">Привяжите аккаунты, чтобы входить через них.</p>
+                {% if social_accounts %}
+                    <div class="mb-5 flex flex-col gap-2">
+                        {% for account in social_accounts %}
+                            <div class="flex items-center justify-between gap-3 rounded-default border border-base-200 px-4 py-3 dark:border-base-700">
+                                {% with provider_account=account.get_provider_account %}
+                                    <div class="flex items-center gap-2 text-sm">
+                                        <span class="material-symbols-outlined text-base-500">link</span>
+                                        <span class="font-medium text-font-important-light dark:text-font-important-dark">{{ provider_account.get_brand.name|default:account.provider }}</span>
+                                        <span class="text-base-500">· {{ provider_account }}</span>
+                                    </div>
+                                {% endwith %}
+                                <form method="post" action="{{ profile_url }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="form" value="disconnect">
+                                    <input type="hidden" name="account" value="{{ account.pk }}">
+                                    {% component "unfold/components/button.html" with submit=1 variant="danger" size="sm" icon="link_off" %}
+                                        Отвязать
+                                    {% endcomponent %}
+                                </form>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="mb-5 text-sm text-base-500">Пока нет привязанных аккаунтов.</p>
+                {% endif %}
+                {% get_providers as socialaccount_providers %}
+                {% if socialaccount_providers %}
+                    <div class="flex flex-wrap gap-2">
+                        {% for provider in socialaccount_providers %}
+                            <a href="{% provider_login_url provider process='connect' next=profile_url %}"
+                               class="inline-flex items-center gap-2 rounded-default border border-base-200 bg-white px-4 py-2 text-sm font-medium text-font-important-light shadow-xs hover:bg-base-50 dark:border-base-700 dark:bg-base-900 dark:text-font-important-dark dark:hover:bg-base-800">
+                                <span class="material-symbols-outlined text-base leading-none text-base-500">add_link</span>
+                                Привязать {{ provider.name }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-sm text-base-500">Провайдеры соцсетей не настроены.</p>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+{% endblock %}

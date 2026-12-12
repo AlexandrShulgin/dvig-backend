@@ -1,0 +1,84 @@
+{% comment %}
+Лайтбокс для просмотра фото. Открывает крупно любое изображение внутри .js-gallery,
+поддерживает несколько фото (стрелки на экране, клавиши ←/→, Esc, счётчик).
+Подключать один раз на странице; превью помечать классом .js-gallery.
+{% endcomment %}
+<style>
+    .lb-overlay { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .85); padding: 2rem; }
+    .lb-overlay.is-open { display: flex; }
+    .lb-overlay img { max-width: 80vw; max-height: 80vh; object-fit: contain; border-radius: .5rem; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+    .lb-close { position: absolute; top: 1rem; right: 1.25rem; color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; opacity: .85; }
+    .lb-close:hover { opacity: 1; }
+    .lb-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 3rem; height: 3rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .lb-nav:hover { background: rgba(255, 255, 255, .28); }
+    .lb-prev { left: 1rem; }
+    .lb-next { right: 1rem; }
+    .lb-counter { position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%); color: #fff; font-size: .875rem; opacity: .85; }
+    .lb-overlay--single .lb-nav, .lb-overlay--single .lb-counter { display: none; }
+</style>
+<div id="lb-overlay" class="lb-overlay" role="dialog" aria-modal="true">
+    <span class="lb-close" aria-hidden="true">×</span>
+    <button type="button" class="lb-nav lb-prev" data-lb-prev aria-label="Предыдущее фото">❮</button>
+    <img id="lb-image" alt="">
+    <button type="button" class="lb-nav lb-next" data-lb-next aria-label="Следующее фото">❯</button>
+    <span class="lb-counter"></span>
+</div>
+<script>
+    (function () {
+        var box = document.getElementById('lb-overlay');
+        var image = document.getElementById('lb-image');
+        if (!box || !image) return;
+        var counter = box.querySelector('.lb-counter');
+        var gallery = [];
+        var index = 0;
+
+        function render() {
+            image.src = gallery[index];
+            counter.textContent = (index + 1) + ' / ' + gallery.length;
+        }
+
+        function open(sources, start) {
+            gallery = sources;
+            index = start;
+            box.classList.toggle('lb-overlay--single', gallery.length < 2);
+            render();
+            box.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function close() {
+            box.classList.remove('is-open');
+            image.removeAttribute('src');
+            document.body.style.overflow = '';
+        }
+
+        function step(delta) {
+            if (gallery.length < 2) return;
+            index = (index + delta + gallery.length) % gallery.length;
+            render();
+        }
+
+        document.querySelectorAll('.js-gallery').forEach(function (group) {
+            var images = Array.prototype.slice.call(group.querySelectorAll('img'));
+            images.forEach(function (img, i) {
+                img.addEventListener('click', function () {
+                    open(images.map(function (x) { return x.currentSrc || x.src; }), i);
+                });
+            });
+        });
+
+        box.addEventListener('click', function (event) {
+            if (event.target === image) return;
+            if (event.target.closest('[data-lb-prev]')) { step(-1); return; }
+            if (event.target.closest('[data-lb-next]')) { step(1); return; }
+            close();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!box.classList.contains('is-open')) return;
+            if (event.key === 'Escape') close();
+            else if (event.key === 'ArrowLeft') step(-1);
+            else if (event.key === 'ArrowRight') step(1);
+        });
+    })();
+</script>

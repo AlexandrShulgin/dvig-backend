@@ -1,0 +1,129 @@
+{% extends "admin/base_site.html" %}
+{% load humanize unfold %}
+{% block extrahead %}{{ block.super }}<script src="{% url 'admin:jsi18n' %}"></script>{{ filter_form.media }}{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=changelist_url variant="secondary" icon="arrow_back" %}К заказам{% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-6 w-full">
+        <div>
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed mt-2 text-sm text-base-500">{{ statistics.period }}. Заказы считаются по дате оформления, платежи — по дате оплаты или возврата, выдачи — по дате выдачи. Сравнение — с предыдущим периодом той же длины.</p>
+        </div>
+        <form method="get" novalidate>
+            <div class="border border-base-200 rounded-default dark:border-base-800">
+                <div class="bg-base-50 border-b border-base-200 flex items-center justify-between px-4 py-3 rounded-t-default dark:bg-base-900 dark:border-base-800">
+                    <div>
+                        <div class="font-semibold text-font-important-light dark:text-font-important-dark">Фильтры</div>
+                        <div class="mt-1 text-xs text-base-500">Можно выбрать несколько ПВЗ, продавцов и городов</div>
+                    </div>
+                    {% if request.GET %}<a class="text-sm text-primary-600 hover:underline dark:text-primary-500"
+                                           href="{{ request.path }}">Сбросить</a>{% endif %}
+                </div>
+                <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-12">
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.start_date %}
+                    </div>
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.end_date %}
+                    </div>
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.source %}
+                    </div>
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.delivery_method %}
+                    </div>
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.payment_type %}
+                    </div>
+                    <div class="xl:col-span-2">
+                        {% include "unfold/helpers/field.html" with field=filter_form.payment_provider %}
+                    </div>
+                    <div class="xl:col-span-3">
+                        {% include "unfold/helpers/field.html" with field=filter_form.pickup_point %}
+                    </div>
+                    <div class="xl:col-span-3">
+                        {% include "unfold/helpers/field.html" with field=filter_form.seller %}
+                    </div>
+                    <div class="xl:col-span-3">
+                        {% include "unfold/helpers/field.html" with field=filter_form.city %}
+                    </div>
+                    <div class="flex flex-col justify-end xl:col-span-3">
+                        {% component "unfold/components/button.html" with submit=1 icon="filter_alt" class="h-[38px] px-4 text-sm w-full" %}Применить{% endcomponent %}
+                    </div>
+                </div>
+            </div>
+        </form>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {% for card in statistics.cards %}
+                {% component "unfold/components/card.html" %}
+                    <div class="text-sm text-base-500">{{ card.title }}</div>
+                    <div class="font-semibold mt-2 text-2xl text-font-important-light dark:text-font-important-dark">{{ card.value|intcomma }}{{ card.suffix }}</div>
+                    <div class="flex gap-2 mt-2 text-xs">
+                        {% if card.has_delta %}<span class="{% if card.delta_good %}text-green-600{% else %}text-red-600{% endif %}">{% if card.delta > 0 %}+{% endif %}{{ card.delta }}%</span>{% endif %}
+                        <span class="text-base-400">{{ card.description }}</span>
+                    </div>
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            {% for card in statistics.secondary_cards %}
+                {% component "unfold/components/card.html" %}<div class="text-xs text-base-500">{{ card.title }}</div><div class="font-semibold mt-1 text-lg">{{ card.value|intcomma }}{{ card.suffix }}</div>{% endcomponent %}
+            {% endfor %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            {% component "unfold/components/card.html" with title="Воронка заказов" %}
+                {% component "unfold/components/chart/bar.html" with data=statistics.funnel_chart_data options=statistics.chart_options height="300" %}
+                {% endcomponent %}
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Заказы по дням" %}
+                {% component "unfold/components/chart/line.html" with data=statistics.order_chart_data options=statistics.chart_options height="300" %}
+                {% endcomponent %}
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Платежи и возвраты" %}
+                {% component "unfold/components/chart/bar.html" with data=statistics.cash_chart_data options=statistics.chart_options height="300" %}
+                {% endcomponent %}
+            {% endcomponent %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            {% component "unfold/components/card.html" with title="Скорость обработки" %}
+                {% for row in statistics.timings %}<div class="flex justify-between border-b border-base-200 py-3 last:border-0 dark:border-base-800"><span>{{ row.title }}</span><span class="text-right"><strong>{{ row.average }}</strong><br><small class="text-base-500">медиана {{ row.median }}</small></span></div>{% endfor %}
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Текущие просрочки" %}
+                <div class="grid grid-cols-2 gap-3">{% for row in statistics.backlog %}<div class="bg-base-50 p-3 rounded-default dark:bg-base-900"><div class="text-xs text-base-500">{{ row.title }}</div><div class="font-semibold mt-1 text-xl">{{ row.value }}</div></div>{% endfor %}</div>
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Качество и возвраты" %}
+                {% for row in statistics.quality %}<div class="flex justify-between py-2"><span>{{ row.title }}</span><strong>{{ row.value }}{{ row.suffix }}</strong></div>{% endfor %}
+                {% for row in statistics.return_reasons %}<div class="flex justify-between border-t border-base-200 py-2 text-sm dark:border-base-800"><span>{{ row.label }}</span><span>{{ row.value }}</span></div>{% empty %}<div class="mt-3 text-sm text-base-500">Нет возвратов за период</div>{% endfor %}
+            {% endcomponent %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {% component "unfold/components/card.html" with title="Заказы по статусам" %}
+                <div class="grid grid-cols-2 gap-3 md:grid-cols-3">{% for row in statistics.status_rows %}<div class="bg-base-50 p-3 rounded-default dark:bg-base-900"><div class="text-xs text-base-500">{{ row.label }}</div><strong>{{ row.value }}</strong></div>{% endfor %}</div>
+            {% endcomponent %}
+            {% for section in statistics.breakdowns %}
+                {% component "unfold/components/card.html" with title=section.title %}
+                    {% include "admin/order/order/includes/statistics_breakdown.html" with rows=section.rows %}
+                {% endcomponent %}
+            {% endfor %}
+            {% component "unfold/components/card.html" with title="Деньги в пути по ТК" %}
+                {% include "admin/order/order/includes/statistics_delivery_pipeline.html" with rows=statistics.delivery_pipeline %}
+            {% endcomponent %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {% for section in statistics.payment_breakdowns %}
+                {% component "unfold/components/card.html" with title=section.title %}
+                    {% include "admin/order/order/includes/statistics_payments.html" with rows=section.rows %}
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {% component "unfold/components/card.html" with title="Топ товаров" %}
+                {% include "admin/order/order/includes/statistics_products.html" with rows=statistics.products category=False %}
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Топ категорий" %}
+                {% include "admin/order/order/includes/statistics_products.html" with rows=statistics.categories category=True %}
+            {% endcomponent %}
+        </div>
+    </div>
+{% endblock %}

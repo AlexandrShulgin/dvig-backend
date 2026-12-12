@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <title>Шаблон страницы с картой</title>
+        <meta name="description" content="Шаблон страницы с картой">
+        <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 1280px;
+            height: 960px;
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            background: #fff;
+        }
+
+        body {
+            position: relative;
+        }
+
+        .map {
+            position: absolute;
+            inset: 0 0 0 360px;
+            width: 920px;
+            height: 960px;
+        }
+
+        .shade {
+            position: absolute;
+            inset: 0 0 0 360px;
+            background: linear-gradient(90deg, rgba(18, 20, 22, .12), transparent 24%);
+            pointer-events: none;
+        }
+
+        .panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 3;
+            width: 410px;
+            height: 960px;
+            padding: 58px 46px 48px;
+            background: #fff;
+            box-shadow: 22px 0 55px rgba(18, 20, 22, .16);
+        }
+
+        .logo {
+            display: block;
+            width: 176px;
+            height: 99px;
+            object-fit: contain;
+        }
+
+        .eyebrow {
+            margin-top: 52px;
+            color: #009e59;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+        }
+
+        h1 {
+            margin: 16px 0 0;
+            color: #121416;
+            font-size: 52px;
+            line-height: .99;
+            letter-spacing: -2.4px;
+        }
+
+        h1 span {
+            color: #00be6c;
+        }
+
+        .lead {
+            margin: 20px 0 0;
+            width: 295px;
+            color: #5c6562;
+            font-size: 19px;
+            line-height: 1.43;
+        }
+
+        .stat {
+            margin-top: 25px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat strong {
+            color: #00be6c;
+            font-size: 76px;
+            line-height: .9;
+            letter-spacing: -5px;
+        }
+
+        .stat span {
+            color: #121416;
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .note {
+            margin-top: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #121416;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .note::before {
+            content: '✓';
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #00be6c;
+            color: white;
+        }
+
+        .foot {
+            position: absolute;
+            left: 46px;
+            bottom: 32px;
+            width: 310px;
+            color: #737c79;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .city {
+            position: absolute;
+            z-index: 3;
+            top: 38px;
+            right: 38px;
+            padding: 17px 23px;
+            border-radius: 15px;
+            background: rgba(18, 20, 22, .94);
+            color: #fff;
+            font-size: 20px;
+            font-weight: 800;
+            box-shadow: 0 10px 30px rgba(18, 20, 22, .2);
+        }
+
+        .addresses {
+            position: absolute;
+            z-index: 4;
+            right: 30px;
+            bottom: 18px;
+            left: 430px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-end;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .address-badge {
+            display: inline-flex;
+            flex: 0 1 auto;
+            align-items: center;
+            gap: 8px;
+            width: max-content;
+            max-width: 390px;
+            min-height: 36px;
+            padding: 6px 12px 6px 7px;
+            border: 1px solid rgba(18, 20, 22, .08);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .97);
+            box-shadow: 0 3px 12px rgba(18, 20, 22, .18);
+            color: #121416;
+            font-size: 13px;
+            line-height: 1.25;
+        }
+
+        .address-badge span:last-child {
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .address-more {
+            min-height: 36px;
+            padding: 8px 14px;
+            border-color: #00be6c;
+            background: #00be6c;
+            color: #fff;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        </style>
+    </head>
+    <body>
+        <img class="map" src="{{ map_data_uri }}" alt="">
+        <div class="shade"></div>
+        <div class="city">{{ city_name }}</div>
+        <section class="panel">
+            <img class="logo" src="{{ logo_data_uri }}" alt="ДВИГ РУ">
+            <div class="eyebrow">ДОСТАВКА ПО ГОРОДУ</div>
+            <h1>
+                ЗАБЕРИТЕ
+                <br>
+                <span>РЯДОМ</span>
+                <br>
+                С ДОМОМ
+            </h1>
+            <p class="lead">Выберите удобный пункт выдачи при оформлении заказа.</p>
+            <div class="stat">
+                <strong>{{ points_count }}</strong><span>ПВЗ
+                    <br>
+                в городе</span>
+            </div>
+            <div class="note">Оплата при получений!</div>
+            {% if works_daily %}
+                <div class="note">Работаем без выходных!</div>
+            {% endif %}
+            <div class="note">Подбор запчастей по VIN!</div>
+            <p class="foot">Адрес и доступность пункта подтвердим перед оформлением заказа. Только безналичная оплата через сайт или онлайн эквайринг.</p>
+        </section>
+        {% if addresses %}
+            <section class="addresses">
+                {% for address in addresses|slice:":6" %}
+                    <div class="address-badge">
+                        <span>{{ address.text }}</span>
+                    </div>
+                {% endfor %}
+                {% if addresses_extra_count %}
+                    <div class="address-badge address-more">И ещё {{ addresses_extra_count }}…</div>
+                {% endif %}
+            </section>
+        {% endif %}
+    </body>
+</html>

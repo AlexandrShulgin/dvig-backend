@@ -1,0 +1,26 @@
+{% load l10n %}
+{% if is_canceled %}
+{% elif is_paid %}
+    <div class="paid">{% if paid_text %}{{ paid_text }}{% else %}Заказ оплачен{% endif %}</div>
+{% else %}
+    <form id="pickup-payment-form" method="post"{% if pay_url %} action="{{ pay_url }}"{% endif %}>
+        {% csrf_token %}
+        {% if session %}
+            <input type="hidden" name="issue_session" value="{{ session.pk|unlocalize }}">
+            <input type="hidden" name="issue_amount" value="{{ amount|unlocalize }}">
+        {% endif %}
+        {% if show_save_card %}
+            <label class="consent">
+                {# TODO: убрать disabled и вернуть checked, когда YooKassa подключит магазину recurring payments #}
+                <input type="checkbox" name="save_card" disabled>
+                Сохранить карту для быстрой оплаты в будущем
+            </label>
+        {% endif %}
+        <button class="btn{% if pay_button_class %} {{ pay_button_class }}{% endif %}"
+                type="submit">Оплатить {{ amount|floatformat:"-2g" }} ₽</button>
+        {% if error %}<div class="error" role="alert" tabindex="-1">{{ error }}</div>{% endif %}
+    </form>
+{% endif %}
+{% if notify_button_text %}
+    <button type="button" class="btn btn-ghost" id="notify-btn">{{ notify_button_text }}</button>
+{% endif %}

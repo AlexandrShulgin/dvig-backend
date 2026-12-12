@@ -1,0 +1,58 @@
+{% if original %}
+    <div class="border border-base-200 flex flex-col gap-3 mt-6 p-4 rounded-default shadow-xs dark:border-base-800">
+        <h2 class="font-semibold text-font-important-light dark:text-font-important-dark">Работа поддержки</h2>
+        {% if support_request %}
+            <div class="text-sm text-font-default-light dark:text-font-default-dark">
+                Статус: <strong>{{ support_request.get_status_display }}</strong>
+                {% if support_request.assignee %}· Исполнитель: <strong>{{ support_request.assignee }}</strong>{% endif %}
+            </div>
+            <div class="flex gap-2">
+                {% if can_take_support %}
+                    <button type="submit"
+                            name="_take_support"
+                            value="1"
+                            class="bg-primary-600 border border-transparent font-medium px-3 py-2 rounded-default text-sm text-white">
+                        Взять в работу
+                    </button>
+                {% endif %}
+                {% if can_close_support %}
+                    <button type="submit"
+                            name="_close_support"
+                            value="1"
+                            class="bg-red-600 border border-transparent font-medium px-3 py-2 rounded-default text-sm text-white">
+                        Закрыть обращение
+                    </button>
+                {% endif %}
+            </div>
+        {% elif original.room_type == "seller_customer" %}
+            <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">Активного обращения поддержки нет.</div>
+        {% endif %}
+        {% if can_reply_as_seller %}
+            <h3 class="font-medium text-font-important-light dark:text-font-important-dark">Ответить от магазина «{{ original.seller }}»</h3>
+            {{ reply_form.text.errors }}
+            {{ reply_form.text }}
+            <div>
+                <button type="submit"
+                        name="_reply_as_seller"
+                        value="1"
+                        class="bg-primary-600 border border-transparent font-medium px-3 py-2 rounded-default text-sm text-white">
+                    Отправить от магазина
+                </button>
+            </div>
+        {% elif can_reply_as_support or original.room_type == "support" %}
+            <h3 class="font-medium text-font-important-light dark:text-font-important-dark">Ответить как поддержка</h3>
+            {{ reply_form.text.errors }}
+            {{ reply_form.text }}
+            <div>
+                <button type="submit"
+                        name="_reply"
+                        value="1"
+                        class="bg-primary-600 border border-transparent font-medium px-3 py-2 rounded-default text-sm text-white">
+                    Отправить
+                </button>
+            </div>
+        {% elif support_request and support_request.status == "in_progress" %}
+            <div class="text-sm text-font-subtle-light dark:text-font-subtle-dark">Ответить может назначенный исполнитель обращения.</div>
+        {% endif %}
+    </div>
+{% endif %}

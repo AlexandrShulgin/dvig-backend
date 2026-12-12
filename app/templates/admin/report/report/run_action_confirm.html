@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=report_url variant="secondary" icon="arrow_back" %}
+        К отчету
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-5xl">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed text-sm text-base-500">{{ description }}</p>
+        </div>
+        <div class="border border-base-200 flex flex-col gap-2 mb-6 p-4 rounded-default text-sm dark:border-base-800">
+            <div><span class="text-base-500">Отчет:</span> {{ report.name }}</div>
+            {% if report.description %}
+                <div><span class="text-base-500">Описание:</span> {{ report.description }}</div>
+            {% endif %}
+            <div><span class="text-base-500">UUID:</span> {{ report.uuid }}</div>
+            <div><span class="text-base-500">Статус:</span> {{ report.get_status_display }}</div>
+            <div><span class="text-base-500">Создан:</span> {{ report.created_at }}</div>
+            {% if report.requested_by %}
+                <div><span class="text-base-500">Запросил:</span> {{ report.requested_by }}</div>
+            {% endif %}
+            {% if report.started_at %}
+                <div><span class="text-base-500">Запущен:</span> {{ report.started_at }}</div>
+            {% endif %}
+            {% if report.finished_at %}
+                <div><span class="text-base-500">Завершён:</span> {{ report.finished_at }}</div>
+            {% endif %}
+            {% if spent_display %}
+                <div><span class="text-base-500">Затрачено:</span> {{ spent_display }}</div>
+            {% endif %}
+            {% if report.celery_task_id %}
+                <div><span class="text-base-500">Celery task:</span> {{ report.celery_task_id }}</div>
+            {% endif %}
+        </div>
+        {% if run_action == "repeat" %}
+            <section class="border border-base-200 rounded-default dark:border-base-800 mb-6">
+                <h2 class="border-b border-base-200 font-semibold px-4 py-3 text-sm dark:border-base-800">Фильтры отчета</h2>
+                <pre class="font-mono overflow-auto p-4 text-xs whitespace-pre-wrap">{{ parameters_display }}</pre>
+            </section>
+        {% endif %}
+        {% include "admin/common/action_confirmation_form.html" with cancel_url=report_url %}
+    </div>
+{% endblock %}

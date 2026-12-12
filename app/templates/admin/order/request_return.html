@@ -1,0 +1,56 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=order_url variant="secondary" icon="arrow_back" %}
+        Заказ #{{ order.number }}
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-3xl">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed text-sm text-base-500">
+                После создания возврата товар появится у сотрудников ПВЗ на странице приёма возвратов от клиентов.
+            </p>
+        </div>
+        <div class="border border-base-200 flex flex-col gap-2 mb-6 p-4 rounded-default text-sm dark:border-base-800">
+            <div><span class="text-base-500">Товар:</span> {{ unit.product.name|default:"—" }}</div>
+            <div><span class="text-base-500">Бренд:</span> {{ unit.product.brand|default:"—" }}</div>
+            <div><span class="text-base-500">Артикул:</span> {{ unit.product.sku|default:"—" }}</div>
+            <div><span class="text-base-500">OEM:</span> {{ unit.product.effective_oem_codes|join:", "|default:"—" }}</div>
+            <div><span class="text-base-500">Единица:</span> #{{ unit.unit_number }}</div>
+            <div><span class="text-base-500">Статус:</span> {{ unit.get_status_display }}</div>
+        </div>
+        <form method="post" class="flex flex-col gap-4">
+            {% csrf_token %}
+            <div>
+                <label class="block font-medium mb-2 text-sm text-font-important-light dark:text-font-important-dark"
+                       for="return-reason-type">
+                    Тип возврата
+                </label>
+                <select id="return-reason-type"
+                        name="return_reason_type"
+                        required
+                        class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark">
+                    <option value="">Выберите тип</option>
+                    {% for value, label in reason_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block font-medium mb-2 text-sm text-font-important-light dark:text-font-important-dark"
+                       for="return-comment">
+                    Причина возврата
+                </label>
+                <textarea id="return-comment"
+                          name="comment"
+                          required
+                          rows="3"
+                          placeholder="Например: гарантийный случай, не подошла деталь, клиент вернул после проверки"
+                          class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark"></textarea>
+            </div>
+            {% include "admin/common/action_buttons.html" with cancel_url=order_url submit_label="Создать возврат" submit_icon="assignment_return" submit_variant="primary" %}
+        </form>
+    </div>
+{% endblock %}

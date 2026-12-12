@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block extrahead %}
+    {{ block.super }}
+    {{ form.media }}
+{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=run_list_url variant="secondary" icon="arrow_back" %}
+        Все ETL
+    {% endcomponent %}
+    {% component "unfold/components/button.html" with href=history_url variant="secondary" icon="history" %}
+        История запусков
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-3xl">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ etl_description }}</h1>
+            <p class="font-mono text-xs text-base-500">{{ etl_name }}</p>
+        </div>
+        {% include "admin/common/run_form.html" with fieldset_title="Параметры запуска" submit_icon="play_arrow" submit_label="Запустить" %}
+    </div>
+{% endblock %}

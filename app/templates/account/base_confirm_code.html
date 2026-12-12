@@ -1,0 +1,12 @@
+{% extends "account/base_confirm_code.html" %}
+{% load static %}
+{% block content %}
+    {{ block.super }}
+    {% if verify_form.is_phone_auth %}
+        <p id="phone-auth-status"
+           role="status"
+           aria-live="polite"
+           data-status-url="{% url 'phone-auth-status' %}">Подтвердите вход на телефоне или введите код из SMS</p>
+        <script src="{% static 'js/phone-auth.js' %}" defer></script>
+    {% endif %}
+{% endblock content %}

@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block extrahead %}{{ block.super }}<script src="{% url 'admin:jsi18n' %}"></script>{{ media }}{% endblock %}
+{% block content %}
+    <p>Выбрано графиков: {{ schedules|length }}. Они будут скопированы на каждую выбранную пару склад - ПВЗ.</p>
+    <p>Существующие графики с тем же днём и началом окна не изменяются.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% for schedule in schedules %}
+            <input type="hidden" name="{{ action_checkbox_name }}" value="{{ schedule.pk }}">
+        {% endfor %}
+        <input type="hidden" name="action" value="copy_schedules">
+        <button type="submit"
+                name="apply"
+                class="bg-primary-600 font-medium px-4 py-2 rounded-default text-white">Скопировать</button>
+    </form>
+{% endblock %}

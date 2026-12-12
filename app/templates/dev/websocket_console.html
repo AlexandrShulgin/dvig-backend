@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Консоль WebSocket для разработки и диагностики">
+        <title>WebSocket console</title>
+        <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #111827;
+            color: #e5e7eb;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: auto;
+            padding: 28px 24px 60px;
+        }
+
+        h1 {
+            margin: 6px 0 22px;
+            color: #fff;
+        }
+
+        a {
+            color: #7dd3fc;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .panel {
+            padding: 16px;
+            border: 1px solid #374151;
+            border-radius: 9px;
+            background: #182230;
+        }
+
+        .stack {
+            display: grid;
+            gap: 14px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #9ca3af;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        input, textarea, button {
+            border-radius: 6px;
+            font: inherit;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #374151;
+            background: #030712;
+            color: #e5e7eb;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            font-family: ui-monospace, monospace;
+        }
+
+        button {
+            padding: 9px 13px;
+            border: 1px solid #475569;
+            background: #1f2937;
+            color: #e5e7eb;
+            cursor: pointer;
+        }
+
+        button.primary {
+            border-color: #38bdf8;
+            background: #38bdf8;
+            color: #082f49;
+            font-weight: 700;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .status {
+            color: #fbbf24;
+        }
+
+        .status.open {
+            color: #34d399;
+        }
+
+        pre {
+            min-height: 480px;
+            max-height: 70vh;
+            margin: 0;
+            overflow: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #dbeafe;
+        }
+
+        .hint {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            pre {
+                min-height: 300px;
+            }
+        }
+        </style>
+    </head>
+    <body>
+        <main>
+            <a href="{% url 'debug-index' %}">← DEV tools</a>
+            <h1>WebSocket console</h1>
+            <div class="layout">
+                <section class="panel stack">
+                    <div>
+                        <label for="socket-path">Путь на текущем домене</label>
+                        <input id="socket-path" value="/ws/chat/" spellcheck="false">
+                    </div>
+                    <div class="buttons">
+                        <button class="primary" id="connect" type="button">Подключиться</button>
+                        <button id="disconnect" type="button" disabled>Отключиться</button>
+                        <span id="status" class="status" aria-live="polite">Отключено</span>
+                    </div>
+                    <div>
+                        {# djlint:off H042 #}
+                        <label for="payload">JSON-команда</label>
+                        <textarea id="payload" spellcheck="false">{
+  "type": "typing.start",
+  "room_id": 1
+}</textarea>
+                        <div class="hint">Ctrl/Cmd + Enter — отправить</div>
+                        {# djlint:on #}
+                    </div>
+                    <button class="primary" id="send" type="button" disabled>Отправить</button>
+                </section>
+                <section class="panel stack">
+                    <div class="buttons">
+                        <strong>Журнал</strong>
+                        <button id="clear" type="button">Очистить</button>
+                    </div>
+                    <pre id="log" aria-live="polite"></pre>
+                </section>
+            </div>
+        </main>
+        <script>
+    (() => {
+        const pathInput = document.querySelector('#socket-path');
+        const payloadInput = document.querySelector('#payload');
+        const connectButton = document.querySelector('#connect');
+        const disconnectButton = document.querySelector('#disconnect');
+        const sendButton = document.querySelector('#send');
+        const clearButton = document.querySelector('#clear');
+        const status = document.querySelector('#status');
+        const log = document.querySelector('#log');
+        let socket = null;
+
+        const write = (direction, value) => {
+            const time = new Date().toLocaleTimeString();
+            log.textContent += `[${time}] ${direction} ${value}\n`;
+            log.scrollTop = log.scrollHeight;
+        };
+
+        const setConnected = (connected) => {
+            connectButton.disabled = connected;
+            disconnectButton.disabled = !connected;
+            sendButton.disabled = !connected;
+            status.textContent = connected ? 'Подключено' : 'Отключено';
+            status.classList.toggle('open', connected);
+        };
+
+        connectButton.addEventListener('click', () => {
+            const path = pathInput.value.trim();
+            if (!path.startsWith('/ws/')) {
+                write('!', 'Разрешены только пути текущего домена, начинающиеся с /ws/');
+                return;
+            }
+
+            const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            socket = new WebSocket(`${protocol}//${location.host}${path}`);
+            status.textContent = 'Подключение…';
+            connectButton.disabled = true;
+
+            socket.addEventListener('open', () => {
+                setConnected(true);
+                write('↔', `OPEN ${path}`);
+            });
+            socket.addEventListener('message', (event) => {
+                try {
+                    write('←', JSON.stringify(JSON.parse(event.data), null, 2));
+                } catch {
+                    write('←', event.data);
+                }
+            });
+            socket.addEventListener('error', () => write('!', 'WebSocket error'));
+            socket.addEventListener('close', (event) => {
+                setConnected(false);
+                write('↔', `CLOSE ${event.code}${event.reason ? `: ${event.reason}` : ''}`);
+                socket = null;
+            });
+        });
+
+        disconnectButton.addEventListener('click', () => socket?.close(1000, 'Console disconnect'));
+        clearButton.addEventListener('click', () => {
+            log.textContent = '';
+        });
+
+        const send = () => {
+            if (!socket || socket.readyState !== WebSocket.OPEN) return;
+            try {
+                const value = JSON.stringify(JSON.parse(payloadInput.value));
+                socket.send(value);
+                write('→', JSON.stringify(JSON.parse(value), null, 2));
+            } catch {
+                write('!', 'Команда должна быть валидным JSON');
+            }
+        };
+
+        sendButton.addEventListener('click', send);
+        payloadInput.addEventListener('keydown', (event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') send();
+        });
+    })();
+        </script>
+    </body>
+</html>

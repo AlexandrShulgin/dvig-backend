@@ -1,0 +1,18 @@
+{% load humanize %}
+<div class="overflow-x-auto">
+    <p class="mb-3 text-xs text-base-500">Состояние на текущий момент, без ограничения по датам</p>
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="text-left text-base-500">
+                <th class="pb-2">ТК</th>
+                <th>Заказы</th>
+                <th>Сумма</th>
+                <th>Ожид. прибыль</th>
+                <th>&gt; 7 дней</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}<tr class="border-t border-base-200 dark:border-base-800"><td class="py-2"><a class="text-primary-600 hover:underline dark:text-primary-500" href="{{ row.url }}">{{ row.label }}</a></td><td>{{ row.orders }}</td><td>{{ row.amount|intcomma }} ₽</td><td>{{ row.profit|intcomma }} ₽</td><td class="{% if row.overdue %}text-red-600 dark:text-red-500{% endif %}">{{ row.overdue }}</td></tr>{% empty %}<tr><td class="py-3 text-base-500" colspan="5">Нет заказов в пути</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>

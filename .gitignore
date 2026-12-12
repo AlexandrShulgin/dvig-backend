@@ -1,0 +1,67 @@
+# Основное
+.env*
+*~
+*.pyc
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*.tmp
+.cache/
+.venv/
+.idea/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+
+# Кеш приложения
+app/tmp/
+app/.cache/
+app/.local/
+
+# Документация
+docs/
+
+# Инфраструктура
+infra/etc/traefik/acme/
+infra/etc/traefik/certs/dev/
+infra/etc/traefik/dynamic/dev/certificates.yml
+
+# Статика и медиа
+media/
+static/
+
+# Дубликаты внутри app
+app/media/
+app/static/
+app/scripts/
+
+# Сокет gunicorn-а
+app/gunicorn.ctl
+
+# Celery beat
+app/celerybeat-schedule*
+
+# Локальные настройки
+app/project/settings_local.py
+
+# SQLite
+db.sqlite3
+
+# Папка для metric db prometeus под win
+app/.prometheus_metrics/
+
+# AI Agents
+.agents
+.claude
+.codex
+
+# Личные заметки
+notes.txt
+
+# graphifyн
+graphify-out/
+
+# Результаты локальных нагрузочных тестов
+loadtests/results/

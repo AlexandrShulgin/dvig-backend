@@ -1,0 +1,16 @@
+{% if pickup_map_links %}
+    <div class="pickup-map" role="group" aria-labelledby="pickup-map-title">
+        <p class="pickup-map-title" id="pickup-map-title">{{ pickup_map_links.title }}</p>
+        <div class="pickup-map-links">
+            <a href="{{ pickup_map_links.yandex }}" target="_blank" rel="noopener noreferrer">
+                Яндекс Карты <span aria-hidden="true">↗</span>
+            </a>
+            <a href="{{ pickup_map_links.two_gis }}" target="_blank" rel="noopener noreferrer">
+                2ГИС <span aria-hidden="true">↗</span>
+            </a>
+            <a href="{{ pickup_map_links.google }}" target="_blank" rel="noopener noreferrer">
+                Google Maps <span aria-hidden="true">↗</span>
+            </a>
+        </div>
+    </div>
+{% endif %}

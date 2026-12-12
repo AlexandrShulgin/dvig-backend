@@ -1,0 +1,82 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=order_url variant="secondary" icon="arrow_back" %}
+        Заказ #{{ order.number }}
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-4xl">
+        <h1 class="font-semibold text-xl mb-4">{{ title }}</h1>
+        <p class="text-sm text-base-500 mb-6">
+            Выберите отдельные единицы товара. Состояние товара и возврат денег оформляются независимо.
+            Если часть товаров нужно вернуть, а часть можно оставить клиенту, оформите их отдельно.
+            Внешний возврат только записывает уже выполненную выплату. ЮKassa отправляет запрос на выплату.
+        </p>
+        {{ form.media }}
+        <form method="post" class="flex flex-col gap-6">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for hidden in form.hidden_fields %}
+                {{ hidden }}{{ hidden.errors }}
+            {% endfor %}
+            {% for field in form.visible_fields %}
+                <div class="border border-base-200 dark:border-base-800 p-4 rounded-default"
+                     data-field="{{ field.name }}">
+                    <label class="block font-medium mb-2 text-sm"{% if field.id_for_label %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}</label>
+                    {{ field.errors }}
+                    {{ field }}
+                    {% if field.help_text %}<p class="text-sm text-base-500 mt-2">{{ field.help_text }}</p>{% endif %}
+                </div>
+            {% endfor %}
+            <p id="return-total" class="font-medium" aria-live="polite"></p>
+            {% include "admin/common/action_buttons.html" with cancel_url=order_url submit_label="Сохранить возврат" submit_icon="assignment_return" submit_variant="primary" %}
+        </form>
+        {% if refunds %}
+            <h2 class="font-semibold text-lg mt-6 mb-3">Возвраты денег по заказу</h2>
+            <ul class="flex flex-col gap-3">
+                {% for refund in refunds %}
+                    <li class="border border-base-200 dark:border-base-800 p-4 rounded-default text-sm">
+                        <a href="{% url 'admin:payment_paymentrefund_change' refund.pk %}">Возврат #{{ refund.pk }}</a>:
+                        {{ refund.amount }} руб. — {{ refund.get_status_display }}
+                        {% if refund.occurred_at %}· {{ refund.occurred_at }}{% endif %}
+                        {% if refund.external_reference %}· {{ refund.external_reference }}{% endif %}
+                        {% if refund.recorded_by %}· {{ refund.recorded_by }}{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    {{ form.unit_balances|json_script:"return-balances" }}
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const state = document.getElementById('id_state');
+        const money = document.getElementById('id_money_action');
+        const amount = document.getElementById('id_amount');
+        const balances = JSON.parse(document.getElementById('return-balances').textContent);
+        const units = document.querySelectorAll('input[name="units"]');
+        function updateFields() {
+            for (const name of ['tracking_number', 'shipped_at']) {
+                document.querySelector(`[data-field="${name}"]`).hidden = state.value !== 'shipped';
+            }
+            for (const name of ['payment', 'amount']) {
+                document.querySelector(`[data-field="${name}"]`).hidden = money.value === 'none';
+            }
+            for (const name of ['occurred_at', 'reference', 'account']) {
+                document.querySelector(`[data-field="${name}"]`).hidden = money.value !== 'external';
+            }
+        }
+        function updateTotal(fillAmount) {
+            const total = Array.from(units).filter(input => input.checked)
+                .reduce((sum, input) => sum + (balances[input.value] || 0), 0);
+            document.getElementById('return-total').textContent = `Доступно к возврату по выбранным товарам: ${total} руб.`;
+            if (fillAmount) amount.value = total || '';
+        }
+        state.addEventListener('change', updateFields);
+        money.addEventListener('change', updateFields);
+        units.forEach(input => input.addEventListener('change', () => updateTotal(true)));
+        updateFields();
+        updateTotal(!amount.value);
+    });
+    </script>
+{% endblock %}

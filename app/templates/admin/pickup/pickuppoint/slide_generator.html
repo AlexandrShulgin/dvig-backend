@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block extrahead %}
+    {{ block.super }}
+    {{ form.media }}
+{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=map_url variant="secondary" icon="arrow_back" %}
+        Карта ПВЗ
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-5 w-full">
+        <div>
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed mt-2 text-sm text-base-500">Сгенерируйте слайд с картой ПВЗ, чтобы проверить провайдера и данные города.</p>
+        </div>
+        <form method="post" class="module relative">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 gap-4 p-4 md:grid-cols-3">
+                {% for field in form %}
+                    {% include "unfold/helpers/field.html" with field=field %}
+                {% endfor %}
+                <div class="flex items-end">
+                    {% component "unfold/components/button.html" with submit=1 icon="image" variant="primary" %}
+                        Сгенерировать PNG
+                    {% endcomponent %}
+                </div>
+            </div>
+        </form>
+        {% if form.errors %}
+            {% component "unfold/components/card.html" with title="Проверьте форму" %}
+                {{ form.errors }}
+            {% endcomponent %}
+        {% endif %}
+        {% if error %}
+            {% component "unfold/components/card.html" with title="Ошибка генерации" %}
+                <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+            {% endcomponent %}
+        {% endif %}
+        {% if image_data %}
+            {% component "unfold/components/card.html" with title="Результат" %}
+                <img src="data:image/png;base64,{{ image_data }}"
+                     alt="Слайд с ПВЗ"
+                     class="h-auto max-w-full rounded-default border border-base-200 dark:border-base-700">
+            {% endcomponent %}
+        {% endif %}
+    </div>
+{% endblock %}

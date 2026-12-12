@@ -1,0 +1,75 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=order_url variant="secondary" icon="arrow_back" %}
+        Заказ #{{ order.number }}
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-5xl">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed text-sm text-base-500">
+                Указывайте фактически упакованные позиции. Одно грузовое место — это одна отдельная упаковка,
+                которую передадут перевозчику. Если два или более товара сложены в один пакет или коробку либо
+                смотаны вместе, считайте их одним грузовым местом. Статус заказа изменится только после сохранения.
+            </p>
+        </div>
+        <form method="post" id="cargo-place-form" class="flex flex-col gap-4">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}
+                <div class="bg-red-50 border border-red-200 p-3 rounded-default text-red-700 text-sm dark:bg-red-900/20 dark:border-red-800">
+                    {{ formset.non_form_errors }}
+                </div>
+            {% endif %}
+            <div id="cargo-places" class="flex flex-col gap-4">
+                {% for form in formset %}
+                    {% include "admin/order/packing_place_form.html" with form=form number=forloop.counter %}
+                {% endfor %}
+            </div>
+            <template id="empty-place-template">
+                {% include "admin/order/packing_place_form.html" with form=formset.empty_form number="__number__" %}
+            </template>
+            <div class="flex flex-wrap gap-3">
+                <button type="button"
+                        id="add-cargo-place"
+                        class="border border-base-200 font-medium px-3 py-2 rounded-default text-sm hover:bg-base-50 dark:border-base-700 dark:hover:bg-base-800">
+                    + Добавить грузовое место
+                </button>
+                {% component "unfold/components/button.html" with submit=1 variant="primary" icon="inventory_2" %}
+                    Сохранить и завершить сборку
+                {% endcomponent %}
+                {% component "unfold/components/button.html" with href=order_url variant="secondary" %}
+                    Отмена
+                {% endcomponent %}
+            </div>
+        </form>
+    </div>
+    <script>
+        (() => {
+            const container = document.getElementById('cargo-places');
+            const total = document.getElementById('id_places-TOTAL_FORMS');
+            const template = document.getElementById('empty-place-template');
+
+            document.getElementById('add-cargo-place').addEventListener('click', () => {
+                const index = Number(total.value);
+                if (index >= 20) return;
+                container.insertAdjacentHTML(
+                    'beforeend',
+                    template.innerHTML.replaceAll('__prefix__', index).replaceAll('__number__', index + 1),
+                );
+                total.value = index + 1;
+            });
+
+            container.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-remove-place]');
+                if (!button) return;
+                const card = button.closest('[data-place-card]');
+                const deleteInput = card.querySelector('input[name$="-DELETE"]');
+                deleteInput.checked = true;
+                card.classList.add('hidden');
+            });
+        })();
+    </script>
+{% endblock %}

@@ -1,0 +1,161 @@
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: https://github.com/adamchainz/django-upgrade
+    rev: "1.33.0"
+    hooks:
+      - id: django-upgrade
+        args: [ --target-version, "6.0" ]
+
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.9
+    hooks:
+      - id: uv-lock
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-ast                             # проверка, что python код собирается в байткод
+      - id: check-xml                             # проверка всех *.xml файлов
+      - id: check-yaml                            # проверка всех *.yaml файлов
+      - id: check-json                            # проверка всех *.json файлов
+      - id: check-toml                            # проверка всех *.toml файлов
+      - id: check-symlinks                        # проверяет, что символические ссылки не сломаны
+      - id: debug-statements                      # поиск отладочных операторов (pdb, ipdb, breakpoint)
+      - id: detect-private-key                    # дополнительный поиск приватных ключей
+      - id: trailing-whitespace                   # удаляет лишние пробелы
+      - id: check-case-conflict                   # проверка названий фалов в разных регистрах
+      - id: check-merge-conflict                  # проверяет неподтверждённые конфликты
+      - id: forbid-new-submodules                 # запрещает случайное добавление git submodule
+      - id: check-executables-have-shebangs       # исполняемые скрипты должны иметь shebang
+      - id: check-shebang-scripts-are-executable  # скрипты с shebang должны быть исполняемыми
+      - id: fix-byte-order-marker                 # конвертация всех файлов в utf без bom
+      - id: check-illegal-windows-names           # проверяет что все файлы можно создать в Windows
+      - id: end-of-file-fixer                     # добавляет пустую строку в конце файла
+      - id: mixed-line-ending                     # единые окончания строк (LF)
+        exclude: '\.json$'
+      - id: name-tests-test                       # проверяет что тесты имеют формат test_*.py
+        args: ['--pytest-test-first']
+        exclude: '^tests/(runner\.py|helpers/.*\.py)$'
+      - id: check-added-large-files               # запрещает добавление файлов >1024kB
+        args: ['--maxkb=1024']
+        exclude: '(^|.*/)(fixtures|staticfiles)/.*|^uv\.lock$'
+      # - id: no-commit-to-branch
+      #   args: [ --branch, main, --branch, production ]
+
+  - repo: https://github.com/djlint/djLint
+    rev: v1.49.9
+    hooks:
+      - id: djlint-reformat-django
+        files: '\.(html|jinja|jinja2)$'
+      - id: djlint-django
+        files: '\.(html|jinja|jinja2)$'
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        args:
+          - --skip=uv.lock,*.po,*.json,*.svg,*.min.js,*.map
+          - --ignore-words-list=teh
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        name: ruff check
+        args: [ --exit-non-zero-on-fix, --statistics, --output-format=full ]
+      - id: ruff
+        name: ruff fix
+        args: [ --fix, --exit-non-zero-on-fix ]
+      - id: ruff-format
+        name: ruff format
+        # args: [ --diff ]
+        types_or: [ python, pyi ]
+
+  # - repo: https://github.com/wemake-services/wemake-python-styleguide
+  #   rev: 1.8.0
+  #   hooks:
+  #     - id: wemake-python-styleguide
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/koalaman/shellcheck-precommit
+    rev: v0.11.0
+    hooks:
+      - id: shellcheck
+        stages: [ pre-push ]
+
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit
+        args: ['-c', 'pyproject.toml']
+        stages: [ pre-push ]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        stages: [ pre-push ]
+
+  - repo: https://github.com/pypa/pip-audit
+    rev: v2.10.1
+    hooks:
+      - id: pip-audit
+        entry: python scripts/audit_runtime_dependencies.py
+        pass_filenames: false
+        stages: [ pre-push ]
+
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.15.1
+    hooks:
+      - id: hadolint-docker
+        entry: ghcr.io/hadolint/hadolint:v2.14.0 hadolint
+        stages: [ pre-push ]
+
+  - repo: local
+    hooks:
+      # Проверка отсутствия backup файлов
+      - id: forbid-backup-files
+        name: forbid backup and editor temporary files
+        entry: Backup and editor temporary files must not be committed
+        language: fail
+        files: '(^|/).*(~|\.bak|\.orig|\.rej|\.swp|\.swo|\.tmp)$'
+        stages: [ pre-push ]
+
+      # Проверка готовности (в django-init)
+      - id: django-check
+        name: django check
+        entry: docker compose -f ../dvig-ops/docker-compose.yml -f ../dvig-ops/docker-compose.local.yml run --rm django-init python manage.py check
+        language: system
+        pass_filenames: false
+        stages: [ pre-push ]
+
+      # Проверка готовности к production (в django-init)
+      - id: django-check-deploy
+        name: django check --deploy
+        entry: docker compose -f ../dvig-ops/docker-compose.yml -f ../dvig-ops/docker-compose.local.yml run --rm django-init python manage.py check --deploy
+        language: system
+        pass_filenames: false
+        stages: [ pre-push ]
+
+      # Проверка забытых миграций (в django-init)
+      - id: django-missing-migrations
+        name: django missing migrations
+        entry: docker compose -f ../dvig-ops/docker-compose.yml -f ../dvig-ops/docker-compose.local.yml run --rm django-init python manage.py makemigrations --check --dry-run
+        language: system
+        pass_filenames: false
+        stages: [ pre-push ]
+        types: [ python ]
+
+      # Тесты (в django-init)
+      # - id: django-test
+      #   name: django test
+      #   entry: docker compose -f ../dvig-ops/docker-compose.yml -f ../dvig-ops/docker-compose.local.yml run --rm django-init python manage.py test
+      #   language: system
+      #   pass_filenames: false
+      #   stages: [ pre-push ]

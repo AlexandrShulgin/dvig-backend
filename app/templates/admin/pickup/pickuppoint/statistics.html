@@ -1,0 +1,132 @@
+{% extends "admin/base_site.html" %}
+{% load humanize unfold %}
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ filter_form.media }}
+{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=dashboard_url variant="secondary" icon="arrow_back" %}
+        Рабочее место ПВЗ
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="flex flex-col gap-5 w-full">
+        <div>
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed mt-2 text-sm text-base-500">Выдачи, загрузка, начисления ПВЗ и активность сотрудников.</p>
+        </div>
+        <form method="get" novalidate>
+            <fieldset class="module relative">
+                {% include "unfold/helpers/inline_heading.html" with title="Фильтры" %}
+                <div class="border border-base-200 grid grid-cols-1 gap-4 p-4 rounded-b-default md:grid-cols-4 dark:border-base-800">
+                    {% for field in filter_form %}
+                        {% include "unfold/helpers/field.html" with field=field %}
+                    {% endfor %}
+                    <div class="flex flex-col justify-center">
+                        {% component "unfold/components/button.html" with submit=1 icon="filter_alt" class="h-[38px] px-4 text-sm" %}
+                            Применить
+                        {% endcomponent %}
+                    </div>
+                </div>
+            </fieldset>
+        </form>
+        {% if not statistics.all_points %}
+            {% component "unfold/components/card.html" with title="Нет ПВЗ" %}
+                Владельцу пока не назначены сетевые ПВЗ.
+            {% endcomponent %}
+        {% else %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                {% for card in statistics.cards %}
+                    {% component "unfold/components/card.html" %}
+                        {% component "unfold/components/text.html" %}{{ card.title }}{% endcomponent %}
+                        {% component "unfold/components/title.html" %}{{ card.value|intcomma }}{{ card.suffix }}{% endcomponent %}
+                        {% if card.delta %}
+                            <p class="mt-2 text-xs text-base-500">{{ card.delta }}</p>
+                        {% elif card.description %}
+                            <p class="mt-2 text-xs text-base-500">{{ card.description }}</p>
+                        {% endif %}
+                    {% endcomponent %}
+                {% endfor %}
+            </div>
+            <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {% component "unfold/components/card.html" with title="Выдачи по дням" %}
+                    {% component "unfold/components/chart/line.html" with data=statistics.issued_chart_data options=statistics.chart_options height="320" %}
+                    {% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Начисления по дням" %}
+                    {% component "unfold/components/chart/bar.html" with data=statistics.accrued_chart_data options=statistics.chart_options height="320" %}
+                    {% endcomponent %}
+                {% endcomponent %}
+            </div>
+            {% component "unfold/components/card.html" with title="Сравнение ПВЗ" %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="border-b border-base-200 dark:border-base-700">
+                            <tr class="text-left">
+                                <th class="px-3 py-2">ПВЗ</th>
+                                <th class="px-3 py-2 text-right">Заказов</th>
+                                <th class="px-3 py-2 text-right">Товаров</th>
+                                <th class="px-3 py-2 text-right">Возвратов</th>
+                                <th class="px-3 py-2 text-right">Готовы сейчас</th>
+                                <th class="px-3 py-2 text-right">Начислено</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in statistics.point_rows %}
+                                <tr class="border-b border-base-100 dark:border-base-800">
+                                    <td class="px-3 py-3">
+                                        <strong>{{ row.name }}</strong>
+                                        <br>
+                                        <span class="text-xs text-base-500">{{ row.address }}</span>
+                                    </td>
+                                    <td class="px-3 py-3 text-right">{{ row.issued_orders|intcomma }}</td>
+                                    <td class="px-3 py-3 text-right">{{ row.issued_items|intcomma }}</td>
+                                    <td class="px-3 py-3 text-right">{{ row.returns|intcomma }}</td>
+                                    <td class="px-3 py-3 text-right">{{ row.ready|intcomma }}</td>
+                                    <td class="px-3 py-3 text-right">{{ row.accrued|intcomma }} руб.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endcomponent %}
+            {% component "unfold/components/card.html" with title="Активность сотрудников" %}
+                {% if statistics.staff_rows %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="border-b border-base-200 dark:border-base-700">
+                                <tr class="text-left">
+                                    <th class="px-3 py-2">Сотрудник</th>
+                                    <th class="px-3 py-2 text-right">Принято</th>
+                                    <th class="px-3 py-2 text-right">Выдано</th>
+                                    <th class="px-3 py-2 text-right">Отправлено через ТК</th>
+                                    <th class="px-3 py-2 text-right">Отказы</th>
+                                    <th class="px-3 py-2 text-right">Возвраты клиентов</th>
+                                    <th class="px-3 py-2 text-right">Поставщику</th>
+                                    <th class="px-3 py-2">Последняя операция</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in statistics.staff_rows %}
+                                    <tr class="border-b border-base-100 dark:border-base-800">
+                                        <td class="px-3 py-3 font-medium">{{ row.name }}</td>
+                                        <td class="px-3 py-3 text-right">{{ row.received|intcomma }} <span class="text-xs text-base-500">({{ row.received_orders }} зак.)</span></td>
+                                        <td class="px-3 py-3 text-right">{{ row.issued|intcomma }} <span class="text-xs text-base-500">({{ row.issued_orders }} зак.)</span></td>
+                                        <td class="px-3 py-3 text-right">{{ row.shipped|intcomma }} <span class="text-xs text-base-500">({{ row.shipped_orders }} зак.)</span></td>
+                                        <td class="px-3 py-3 text-right">{{ row.refused|intcomma }}</td>
+                                        <td class="px-3 py-3 text-right">{{ row.returns|intcomma }}</td>
+                                        <td class="px-3 py-3 text-right">{{ row.returned|intcomma }}</td>
+                                        <td class="px-3 py-3 whitespace-nowrap">{{ row.last_activity|date:'d.m.Y H:i' }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-sm text-base-500">За выбранный период операций сотрудников не было.</p>
+                {% endif %}
+            {% endcomponent %}
+        {% endif %}
+    </div>
+{% endblock %}

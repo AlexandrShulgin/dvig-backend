@@ -1,0 +1,76 @@
+{% extends "public/base.html" %}
+{% load static %}
+{% block title %}Оплата на ПВЗ{% endblock %}
+{% block body %}
+    <main class="wrap">
+        {% if not session %}
+            <section class="panel center stack">
+                <h1>Выдача ещё не сформирована</h1>
+                <p class="status-text">Сотрудник ПВЗ подготовит заказ. Страница обновится автоматически.</p>
+                <div>
+                    <a class="btn" href="{{ refresh_url }}">Обновить страницу</a>
+                    <a class="btn btn-ghost" href="{{ catalog_url }}">Перейти в каталог</a>
+                </div>
+                <div class="muted">{{ pickup_point.address }}</div>
+            </section>
+            <div class="about-strip">
+                <strong>ДВИГ.РУ — интернет-магазин автозапчастей</strong>
+                Подбираем контрактные, б/у и новые детали для автомобилей: двигатели, коробки передач,
+                кузовные элементы, подвеску, электрику и расходники.
+            </div>
+        {% else %}
+            <section class="panel order-header center">
+                <div class="muted">{{ pickup_point.name }}</div>
+                <h1>{% if is_paid %}Оплата получена{% else %}Заказ №{{ order.number }}{% endif %}</h1>
+                <div class="muted">{{ pickup_point.address }}</div>
+                {% if is_paid %}
+                    <div class="stack">
+                        <p class="status-text">Спасибо! Заказ №{{ order.number }} оплачен. Менеджер завершит выдачу.</p>
+                        <a class="btn" href="{{ order_url }}">Перейти к заказу</a>
+                    </div>
+                {% endif %}
+            </section>
+            {% if not is_paid %}
+                <section class="panel">
+                    <h2>Состав заказа</h2>
+                    {% if items %}
+                        <ul class="items" role="list">
+                            {% for item in items %}
+                                {% include "includes/public_order_item.html" with pickup=True %}
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% for item in service_items %}
+                        <div class="service-row">
+                            <span>{{ item.name }}</span>
+                            <span>{{ item.amount|floatformat:"-2g" }} ₽</span>
+                        </div>
+                    {% endfor %}
+                    <div class="total">
+                        <span>К оплате</span>
+                        <span>{{ amount|floatformat:"-2g" }} ₽</span>
+                    </div>
+                </section>
+                <section class="panel">
+                    {% include "includes/public_payment_actions.html" with show_save_card=True notify_button_text="Подключить уведомления" %}
+                </section>
+                <script src="{% static 'js/pickup-pay-bar.js' %}" defer></script>
+                <div class="pickup-pay-bar" id="pickup-pay-bar" hidden>
+                    <div class="pickup-pay-amount">
+                        <span>К оплате</span>
+                        <strong>{{ amount|floatformat:"-2g" }} ₽</strong>
+                    </div>
+                    <button class="btn" type="submit" form="pickup-payment-form">Оплатить</button>
+                </div>
+            {% endif %}
+        {% endif %}
+        {% include "includes/public_legal_footer.html" %}
+    </main>
+{% endblock %}
+{% block script_top %}
+    {% if not session %}
+        setTimeout(function () {
+        window.location.reload();
+        }, 15000);
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,982 @@
+{% extends "unfold/layouts/base_simple.html" %}
+{% load i18n unfold instruction_images %}
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+{# base_simple не подключает брендинг сайдбара (это делает base.html), поэтому добавляем сами #}
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="w-full">
+        {% url 'admin:index' as admin_index_url %}
+        <div class="mb-4">
+            {% component "unfold/components/button.html" with href=admin_index_url variant="secondary" icon="arrow_back" %}
+                Рабочее место ПВЗ
+            {% endcomponent %}
+        </div>
+        <style>
+        .kb-layout { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
+        .kb-nav { position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow: auto; }
+        .kb-section { scroll-margin-top: 1rem; }
+        .kb-figure { margin-top: 1rem; }
+        /* Единые превью фиксированной высоты; клик открывает изображение крупно */
+        .kb-figure img { display: block; width: 100%; height: 12rem; object-fit: contain; cursor: zoom-in; }
+        .kb-figure figcaption { margin-top: .5rem; text-align: center; }
+        .kb-placeholder { display: flex; min-height: 12rem; align-items: center; justify-content: center; border: 2px dashed var(--color-base-300); padding: 1rem; text-align: center; color: var(--color-base-500); }
+        /* Лайтбокс: увеличение фото до ~80% экрана */
+        .kb-lightbox { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .8); padding: 2rem; cursor: zoom-out; }
+        .kb-lightbox.is-open { display: flex; }
+        .kb-lightbox img { max-width: 80vw; max-height: 80vh; object-fit: contain; border-radius: .5rem; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); cursor: default; }
+        .kb-lightbox__close { position: absolute; top: 1rem; right: 1.25rem; color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; opacity: .85; }
+        .kb-lightbox__close:hover { opacity: 1; }
+        .kb-content h2 { margin-bottom: .75rem; }
+        .kb-content h3 { margin: 1rem 0 .5rem; }
+        .kb-content p, .kb-content li { line-height: 1.65; }
+        .kb-content ul, .kb-content ol { margin-left: 1.25rem; }
+        .kb-content ul { list-style: disc; }
+        .kb-content ol { list-style: decimal; }
+        @media (max-width: 1024px) {
+            .kb-layout { grid-template-columns: 1fr; }
+            .kb-nav { position: static; max-height: none; }
+        }
+        </style>
+        <div class="mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed mt-2 max-w-4xl text-sm text-base-500">
+                Инструкция для менеджеров сетевого ПВЗ ДВИГ.РУ: приемка товаров, выдача клиенту,
+                оплата на ПВЗ, отправка через СДЭК, другие ТК и курьером по городу, упаковка, возвраты и спорные ситуации.
+            </p>
+        </div>
+        <div class="kb-layout">
+            <aside class="kb-nav border border-base-200 rounded-default bg-white p-3 text-sm dark:bg-base-900 dark:border-base-800">
+                <div class="mb-3 font-semibold text-font-important-light dark:text-font-important-dark">Разделы</div>
+                <nav class="flex flex-col gap-1">
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#overview">Общее</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#shift-start">Начало смены</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#statuses">Статусы</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#receiving">Приемка товара</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#pickup-issue">Самовывоз из ПВЗ</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#payment">Оплата на ПВЗ</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#sdek">Доставка СДЭК</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#carrier">Сторонние ТК</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#city-courier">Курьер по городу</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#packing">Упаковка</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#returns">Возвраты клиентов</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#supplier-returns">Возврат поставщику</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#documents">Документы</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#disputes">Спорные ситуации</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#client-phrases">Фразы клиенту</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#escalation">Когда писать</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800"
+                       href="#checklists">Чек-листы</a>
+                    <a class="rounded-default px-2 py-1.5 hover:bg-base-100 dark:hover:bg-base-800" href="#faq">FAQ</a>
+                    {% if request.user.is_superuser %}
+                        <a class="rounded-default px-2 py-1.5 font-semibold text-primary-600 hover:bg-base-100 dark:text-primary-400 dark:hover:bg-base-800"
+                           href="#superuser-operations">Суперпользователю</a>
+                    {% endif %}
+                </nav>
+            </aside>
+            <main class="kb-content flex flex-col gap-4">
+                <section id="overview"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Общее положение</h2>
+                    <p>
+                        В услуги ПВЗ входит прием товара от поставщиков, передача товара покупателю или в доставку,
+                        прием возвратов и передача возвратов курьерам поставщиков.
+                    </p>
+                    <p>
+                        В одном заказе может быть одна или несколько позиций. Позиция определяется связкой бренд + артикул,
+                        например Bosch 0258006537. Внутри позиции может быть несколько штук, и каждая штука отображается
+                        в системе как отдельная единица выполнения.
+                    </p>
+                    <p>
+                        У каждого менеджера есть личный аккаунт. Вход в панель управления (далее просто админка): <a class="text-primary-600 dark:text-primary-400" href="https://dvig.su/admin/" target="_blank" rel="noopener">https://dvig.su/admin/</a>.
+                        Сотрудник ПВЗ не принимает наличные или переводы на личную карту. Все оплаты проходят ТОЛЬКО через систему.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Уведомления</h3>
+                    <p>
+                        Включите push-уведомления в браузере, чтобы получать информацию о новых заказах и важных изменениях.
+                        Также желательно войти в админку с мобильного устройства и подписаться на уведомления там. Тогда
+                        уведомления будут приходить и на рабочий компьютер, и на телефон.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Текущий ПВЗ</h3>
+                    <p>
+                        Если вам доступны несколько ПВЗ, перед началом работы выберите нужную точку в переключателе
+                        «Текущий ПВЗ» в шапке админки. Рабочее место, приемка, выдача и возвраты показывают данные
+                        выбранного ПВЗ. Перед каждым физическим действием убедитесь, что выбрана фактическая точка.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Контакты</h3>
+                    <p>
+                        На главной странице рабочего места ПВЗ, в самом низу, есть контакты менеджера по работе с клиентами
+                        и разработчика. Им можно оперативно написать в любое время, если нужно уточнить процесс, решить
+                        спорную ситуацию или сообщить об ошибке.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Главное правило</h3>
+                    <p>
+                        Любое физическое действие сразу отражайте в системе. Получили товар - примите его. Передали клиенту
+                        или курьеру - завершите выдачу/передачу. Есть отказ, брак или спор - оформите действие и приложите фото
+                        или документ.
+                    </p>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image02_0.png' 'Выбор текущего ПВЗ' %}
+                            <figcaption class="text-xs text-base-500">Выбор текущего ПВЗ</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image02.png' 'Включение push-уведомлений' %}
+                            <figcaption class="text-xs text-base-500">Включение push-уведомлений</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="shift-start"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Начало смены</h2>
+                    <p>
+                        Перед началом работы проверьте основные блоки рабочего места ПВЗ. Это занимает пару минут и помогает
+                        не пропустить приемку, выдачу или возврат.
+                    </p>
+                    <ul>
+                        <li>Войдите в админку под своим аккаунтом.</li>
+                        <li>Проверьте, что push-уведомления включены на рабочем компьютере и, по возможности, на телефоне.</li>
+                        <li>Проверьте выбранную точку в переключателе «Текущий ПВЗ».</li>
+                        <li>Откройте рабочее место ПВЗ.</li>
+                        <li>Проверьте блок «В пути»: нет ли новых товаров, которые нужно принять.</li>
+                        <li>Проверьте блок «Готовы к выдаче»: нет ли заказов, которые ожидают клиента или отправку.</li>
+                        <li>Проверьте блок «Возвраты клиентов»: нет ли согласованных возвратов для осмотра.</li>
+                        <li>Проверьте блок «Проблемные»: нет ли брака, потерь или ситуаций для ручного разбора.</li>
+                        <li>Проверьте блок «Ожидают возврата» и товары, которые нужно передать курьеру поставщика.</li>
+                        <li>Проверьте заказы на отправку через СДЭК, другие ТК или городского курьера.</li>
+                        <li>Если видите непонятный статус или расхождение, сразу напишите ответственному менеджеру или разработчику.</li>
+                    </ul>
+                    <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                        {% instruction_image 'image03_0.png' 'Что проверить в начале смены' %}
+                        <figcaption class="text-xs text-base-500">Что проверить в начале смены</figcaption>
+                    </figure>
+                </section>
+                <section id="statuses"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Статусы заказа и единиц выполнения</h2>
+                    <p>
+                        Статус заказа показывает общий этап, а статус единицы выполнения показывает судьбу конкретной
+                        штуки товара. Если заказ развернуть в списке заказов, можно увидеть состав без перехода в карточку.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Статусы заказа</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="text-left text-base-500">
+                                <tr>
+                                    <th class="py-2 pr-4">Статус</th>
+                                    <th class="py-2">Что означает для менеджера</th>
+                                </tr>
+                            </thead>
+                            <tbody class="align-top">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Новый</td>
+                                    <td class="py-2">Заказ создан и ожидает подтверждения.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Подтвержден</td>
+                                    <td class="py-2">Заказ подтвержден, товары поступают в ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Собирается</td>
+                                    <td class="py-2">Часть товаров уже принята, остальные еще ожидаются.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Комплектуется</td>
+                                    <td class="py-2">Все товары для доставки приняты; заказ нужно собрать и упаковать.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Готов к выдаче</td>
+                                    <td class="py-2">Все товары самовывоза приняты и могут быть выданы клиенту.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Ожидает отправки</td>
+                                    <td class="py-2">Упаковка и грузовые места сохранены; заказ готов к передаче перевозчику.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Передан в доставку</td>
+                                    <td class="py-2">Заказ физически передан СДЭК, другой ТК или городскому курьеру.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Завершен</td>
+                                    <td class="py-2">Заказ выдан клиенту либо подтверждено получение у перевозчика.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Отменен</td>
+                                    <td class="py-2">Заказ закрыт без выдачи; оставшиеся товары направляются на возврат.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Основные статусы единицы товара</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="text-left text-base-500">
+                                <tr>
+                                    <th class="py-2 pr-4">Статус</th>
+                                    <th class="py-2">Что означает для менеджера</th>
+                                </tr>
+                            </thead>
+                            <tbody class="align-top">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Создана / В пути</td>
+                                    <td class="py-2">Единица еще не принята на ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Доставлена</td>
+                                    <td class="py-2">Единица физически принята на ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Выдана клиенту</td>
+                                    <td class="py-2">Единица передана клиенту.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Передана в доставку</td>
+                                    <td class="py-2">Единица передана перевозчику.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Запрошен возврат</td>
+                                    <td class="py-2">Возврат согласован и ожидает осмотра менеджером ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Клиент отправил возврат</td>
+                                    <td class="py-2">Товар в пути. Осмотрите его, когда он поступит в ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Товар оставлен клиенту</td>
+                                    <td class="py-2">Товар остаётся у клиента. Приёмка и передача поставщику не требуются.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">В возврате отказано</td>
+                                    <td class="py-2">После осмотра возврат отклонен с обязательным указанием причины.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Возвращается от ТК</td>
+                                    <td class="py-2">Перевозчик возвращает невыкупленный груз в ПВЗ.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Ожидает возврата поставщику</td>
+                                    <td class="py-2">Единицу нужно передать поставщику по согласованному возврату.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Возвращена поставщику</td>
+                                    <td class="py-2">Единица физически передана поставщику, работа по ней завершена.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Отменена при приемке / Отказано при доставке / Потеряна / Аннулирована</td>
+                                    <td class="py-2">Проблемный или закрывающий статус; проверьте комментарий и при необходимости свяжитесь с ответственным.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section id="receiving"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Приемка товара</h2>
+                    <p>
+                        После создания заказа товары автоматически заказываются у одного или нескольких поставщиков.
+                        Они могут приехать одной поставкой, несколькими поставками или на следующий день. Все товары,
+                        которые приезжают от поставщиков, уже оплачены.
+                    </p>
+                    <p>
+                        <strong>Важно:</strong> приемку лучше делать при курьере поставщика. Если курьер оставил товар и ушел,
+                        проверьте поставку как можно раньше: он мог что-то забыть, перепутать или привезти не тот товар.
+                        Чем быстрее это обнаружено, тем проще сразу вернуть товар поставщику.
+                    </p>
+                    <ol>
+                        <li>Получите товар и накладную, если курьер ее передал.</li>
+                        <li>Сверьте состав поставки по бренду и артикулу на наклейке товара.</li>
+                        <li>Откройте рабочее место ПВЗ и перейдите в блок «В пути».</li>
+                        <li>Принимайте только те единицы, которые фактически приехали.</li>
+                        <li>Если приехал не тот товар, явный брак или серьезное расхождение, оформите отказ/брак и приложите фото.</li>
+                    </ol>
+                    <p>
+                        Когда все товары заказа приняты, заказ автоматически переходит в следующий рабочий статус:
+                        готов к выдаче клиенту или комплектуется для отправки.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Если заказ уже отменен</h3>
+                    <p>
+                        Товар все равно нужно принять в системе. После приемки единица автоматически уйдет в ожидание
+                        возврата поставщику. Не выдавайте клиенту товар по отмененному заказу.
+                    </p>
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image03.png' 'Наклейка на товаре с брендом и артикулом' %}
+                            <figcaption class="text-xs text-base-500">Наклейка: бренд и артикул</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image04.png' 'Страница товаров в пути' %}
+                            <figcaption class="text-xs text-base-500">Переход в блок «В пути»</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image05.png' 'Кнопки приемки товара' %}
+                            <figcaption class="text-xs text-base-500">Приемка конкретной единицы</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="pickup-issue"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Самовывоз из ПВЗ</h2>
+                    <p>
+                        После перехода заказа в статус «Готов к выдаче» клиент получает уведомление. Неоплаченный заказ
+                        хранится 5 рабочих дней, оплаченный - 10 рабочих дней. После истечения срока товары возвращаются
+                        поставщику.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Выдача оплаченного заказа</h3>
+                    <ol>
+                        <li>Уточните номер заказа, имя клиента или полный номер телефона. Самый точный поиск - по номеру заказа, это 9 цифр.</li>
+                        <li>Введите данные в поиск заказа в рабочем месте ПВЗ.</li>
+                        <li>Проверьте клиента, состав заказа и статус оплаты.</li>
+                        <li>Если клиент забирает не все позиции, снимите галочки с отказных товаров.</li>
+                        <li>Нажмите «Выдать выбранное».</li>
+                    </ol>
+                    <p>
+                        Если клиент отказался от части оплаченного заказа, скажите, что деньги за отмененные позиции
+                        вернутся тем же способом оплаты, обычно в течение 1-3 рабочих дней.
+                    </p>
+                    <p>
+                        Чек покупки будет отправлен клиенту в электронном виде,
+                        так же они будут отображаться в государственном приложении "Мои Чеки Онлайн"
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Если найдено несколько заказов</h3>
+                    <p>
+                        При поиске может открыться список активных заказов клиента. В этом случае откройте нужный заказ
+                        по номеру и нажмите «Перейти к выдаче». Если по имени найдено несколько клиентов или заказов,
+                        система предупредит об этом и попросит ввести другие данные. В таком случае используйте номер
+                        заказа или полный номер телефона.
+                    </p>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image06.png' 'Поиск заказа клиента' %}
+                            <figcaption class="text-xs text-base-500">Поиск по имени или телефону</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image07.png' 'Чекбоксы выбора товаров для выдачи' %}
+                            <figcaption class="text-xs text-base-500">Выбор позиций для выдачи</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image08.png' 'Кнопка выдать выбранное' %}
+                            <figcaption class="text-xs text-base-500">Кнопка «Выдать выбранное»</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image09.png' 'Кнопка перейти к выдаче' %}
+                            <figcaption class="text-xs text-base-500">Переход к выдаче из заказа</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="payment"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Оплата на ПВЗ</h2>
+                    <p>
+                        Если заказ не оплачен, вместо «Выдать выбранное» появится кнопка «Далее - оплата на ПВЗ».
+                        Менеджер не принимает деньги. Он создает сеанс оплаты, а клиент оплачивает заказ сам через страницу оплаты.
+                    </p>
+                    <ol>
+                        <li>Нажмите «Далее - оплата на ПВЗ».</li>
+                        <li>Предложите клиенту приложить разблокированный телефон к NFC-метке или отсканировать QR-код.</li>
+                        <li>Клиент проверит состав заказа, выбранные позиции и оплатит через ЮКассу удобным способом.</li>
+                        <li>После слов клиента об оплате нажмите «Проверить оплату».</li>
+                        <li>Если статус стал «Оплачен», нажмите «Завершить выдачу».</li>
+                    </ol>
+                    <details class="rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                        <summary class="cursor-pointer font-semibold text-font-important-light dark:text-font-important-dark">Как работает ссылка оплаты</summary>
+                        <div class="mt-3">
+                            <p>
+                                После нажатия «Далее - оплата на ПВЗ» информация о заказе становится доступна по ссылке,
+                                которая открывается при сканировании QR-кода или касании телефона к NFC-наклейке.
+                            </p>
+                            <ul>
+                                <li>Клиент сам видит состав заказа и проверяет, какие товары забирает.</li>
+                                <li>Если клиент отказывается от части позиций, это отражается на странице оплаты.</li>
+                                <li>Оплата проходит через ЮКассу любым доступным способом: СБП, банковская карта, SberPay и другие варианты.</li>
+                                <li>Если у клиента есть привязанная карта, менеджер может по согласованию с клиентом списать оплату самостоятельно по кнопке. На старте таких клиентов, скорее всего, будет мало.</li>
+                                <li>После нажатия «Завершить сессию» по этой ссылке показывается простая заглушка.</li>
+                                <li>Ссылка снова становится рабочей только на этапе проверки оплаты.</li>
+                            </ul>
+                        </div>
+                    </details>
+                    <p>Если клиент передумал или оплата не проходит, можно отменить сеанс оплаты и не выдавать товар.</p>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image10.png' 'Кнопка далее оплата на ПВЗ' %}
+                            <figcaption class="text-xs text-base-500">Переход к оплате на ПВЗ</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image11.png' 'Сеанс оплаты на ПВЗ' %}
+                            <figcaption class="text-xs text-base-500">Сеанс оплаты для клиента</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image12.png' 'Кнопка проверить оплату' %}
+                            <figcaption class="text-xs text-base-500">Проверка оплаты</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image13.png' 'Кнопка завершить выдачу' %}
+                            <figcaption class="text-xs text-base-500">Завершение выдачи после оплаты</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="sdek"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Доставка через СДЭК</h2>
+                    <p>
+                        Заказы, отправляемые через СДЭК, заранее оплачены. Приемка товаров такая же, как для самовывоза,
+                        но после приемки заказ нужно собрать, упаковать и передать в доставку.
+                    </p>
+                    <ol>
+                        <li>Откройте список заказов.</li>
+                        <li>Найдите заказы с доставкой «Транспортная компания» и ТК «СДЭК».</li>
+                        <li>Когда все товары приняты, статус заказа будет «Комплектуется».</li>
+                        <li>Откройте заказ, проверьте состав и нажмите «Заказ собран».</li>
+                        <li>На странице упаковки добавьте каждое фактическое грузовое место, укажите его размеры и вес.</li>
+                        <li>Нажмите «Сохранить и завершить сборку». Заказ перейдет в статус «Ожидает отправки».</li>
+                        <li>Когда курьер фактически забрал груз, в карточке заказа нажмите «Отгрузить заказ».</li>
+                    </ol>
+                    <p>
+                        В штатном сценарии система создаёт накладную CDEK через API и сохраняет трек-номер в заказе.
+                        Если после отгрузки показано предупреждение, что накладная не создана, не пытайтесь создавать
+                        повторные отгрузки: сообщите ответственному менеджеру или разработчику номер заказа и текст ошибки.
+                    </p>
+                    <p>
+                        <strong>Важно:</strong> заявку на курьера можно создать только после того, как сотрудник ПВЗ нажмет
+                        «Заказ собран». Поэтому заказы на отправку через ТК и курьером по городу нужно по возможности
+                        собирать максимально оперативно.
+                    </p>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота заказа CDEK в статусе «Комплектуется» и кнопки «Заказ собран»</div>
+                            <figcaption class="text-xs text-base-500">Начало сборки заказа CDEK</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота формы грузовых мест с размерами и весом</div>
+                            <figcaption class="text-xs text-base-500">Упаковка и грузовые места</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота действия «Отгрузить заказ» и результата создания накладной CDEK</div>
+                            <figcaption class="text-xs text-base-500">Передача перевозчику и трек-номер</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="carrier"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Доставка через сторонние транспортные компании</h2>
+                    <p>
+                        Процесс похож на СДЭК, но водитель ТК обычно приезжает в течение 1-2 рабочих дней после вызова
+                        и называет номер заказа или номер накладной. На руках у водителя может быть экспедиторская расписка.
+                    </p>
+                    <p>
+                        Не откладывайте сборку: чем быстрее заказ собран в системе, тем быстрее можно оформить заявку и
+                        передать отправление в доставку.
+                    </p>
+                    <ol>
+                        <li>Нажмите «Заказ собран», внесите размеры и вес всех грузовых мест и завершите сборку.</li>
+                        <li>Уточните у водителя название транспортной компании.</li>
+                        <li>Отфильтруйте список заказов по этой ТК.</li>
+                        <li>Проверьте номер заказа или накладной.</li>
+                        <li>Передайте груз только после сверки.</li>
+                        <li>Если нужна подпись в расписке, подписывайте ее после фактической передачи груза.</li>
+                        <li>В системе нажмите «Передать в доставку».</li>
+                    </ol>
+                    <p>
+                        Если размеры товаров позволяют, объединяйте их в одно место, чтобы клиент не переплачивал за доставку.
+                        Крупногабарит чаще упаковывает сама ТК, небольшие товары упаковываются силами ПВЗ.
+                    </p>
+                    <p>
+                        Для транспортной компании «Луч» может быть отдельная маркировка. Наклейка заранее загружается
+                        в документы заказа, ее нужно распечатать и наклеить на упаковку.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">После передачи перевозчику</h3>
+                    <ul>
+                        <li>Когда подтверждено получение заказа клиентом, суперпользователь выполняет действие «Получен клиентом» и указывает дату получения.</li>
+                        <li>Если клиент не забрал отправление, сообщите ответственному: суперпользователь выполнит действие «Невыкуп ТК», после чего единицы перейдут в статус «Возвращается от ТК».</li>
+                        <li>Когда перевозчик физически вернет груз в ПВЗ, откройте единицу и нажмите «Принять возврат ТК».</li>
+                        <li>После приемки от перевозчика товар перейдет в ожидание возврата поставщику.</li>
+                        <li>Если отказ при доставке отметили ошибочно и товар остался в ПВЗ, используйте действие «Исправить: товар остался в ПВЗ» либо обратитесь к ответственному.</li>
+                    </ul>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота действий «Получен клиентом» и «Невыкуп ТК»</div>
+                            <figcaption class="text-xs text-base-500">Завершение или невыкуп доставки</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота действия «Принять возврат ТК»</div>
+                            <figcaption class="text-xs text-base-500">Физический возврат груза в ПВЗ</figcaption>
+                        </figure>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image21.png' 'Фильтр заказов по транспортной компании' %}
+                            <figcaption class="text-xs text-base-500">Фильтр по ТК</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image22.png' 'Список заказов выбранной транспортной компании' %}
+                            <figcaption class="text-xs text-base-500">Заказы выбранной ТК</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            {% instruction_image 'image23.png' 'Наклейка транспортной компании в документах заказа' %}
+                            <figcaption class="text-xs text-base-500">Наклейка ТК в документах заказа</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="city-courier"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Курьером по городу</h2>
+                    <p>
+                        Для городской доставки порядок такой же, как для сторонней ТК: товар принимается на ПВЗ, заказ
+                        собирается и передается курьеру. Курьер приезжает в ПВЗ, называет номер заказа и забирает уже
+                        оплаченный заказ для доставки клиенту. Городскую доставку тоже нужно собирать без лишней задержки:
+                        курьер может приехать быстро после оформления заявки.
+                    </p>
+                    <p>
+                        Если курьер не приехал, не может назвать заказ или не готов забрать груз, не переводите заказ
+                        в доставку. Заказ остается на ПВЗ до корректной передачи.
+                    </p>
+                </section>
+                <section id="packing"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Упаковка заказов</h2>
+                    <p>
+                        Упаковка и расходные материалы предоставляются на каждый ПВЗ. Если упаковка заканчивается,
+                        сообщите ответственному заранее.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Как завершить сборку в системе</h3>
+                    <ol>
+                        <li>Подготовьте фактическую упаковку заказа.</li>
+                        <li>В карточке заказа нажмите «Заказ собран».</li>
+                        <li>Для каждой отдельной коробки, пакета или связки добавьте одно грузовое место.</li>
+                        <li>Укажите длину, ширину и высоту в сантиметрах, а вес — в килограммах.</li>
+                        <li>Если несколько товаров сложены в одну упаковку или смотаны вместе, учитывайте их как одно место.</li>
+                        <li>Нажмите «Сохранить и завершить сборку».</li>
+                    </ol>
+                    <p>
+                        Система не переведет заказ в «Ожидает отправки», пока не сохранено хотя бы одно грузовое место.
+                        В одном заказе можно указать не больше 20 мест.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Самовывоз</h3>
+                    <p>Обычно клиент забирает товар в упаковке производителя. Пакет с прорубной ручкой используйте по ситуации.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">СДЭК</h3>
+                    <ul>
+                        <li>Курьер-пакет из пузырьковой пленки - для небольших хрупких товаров: датчики, свечи, лампы.</li>
+                        <li>Стандартный курьер-пакет - для небольших или средних нехрупких товаров: рычаги, ступицы, подшипники.</li>
+                        <li>Белая стрейч-пленка + скотч «Осторожно хрупкое» - для товаров в заводской упаковке.</li>
+                        <li>Воздушно-пузырьковая пленка - дополнительная защита для хрупких товаров без нормальной заводской упаковки.</li>
+                    </ul>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Сторонняя ТК</h3>
+                    <p>
+                        Крупногабаритные товары обычно упаковывает транспортная компания. Небольшие товары упаковывайте
+                        по правилам СДЭК. Если можно объединить несколько коробок в одно место, объедините.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Курьер по городу</h3>
+                    <p>Небольшой заказ можно передать в упаковке поставщика. Если позиций несколько, положите их в пакет.</p>
+                    <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                        <div class="kb-placeholder rounded-default">Место для скриншота заполненной формы грузовых мест</div>
+                        <figcaption class="text-xs text-base-500">Размеры и вес фактической упаковки</figcaption>
+                    </figure>
+                </section>
+                <section id="returns"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Возвраты клиентов</h2>
+                    <p>
+                        Возврат может приехать на ПВЗ от клиента лично, курьером, СДЭК или другой ТК. Возврат по заявке
+                        должен быть заранее создан ответственным сотрудником. Менеджер ПВЗ не создает запрос возврата
+                        самостоятельно: он осматривает товар и принимает решение по уже созданному запросу.
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="text-left text-base-500">
+                                <tr>
+                                    <th class="py-2 pr-4">Тип</th>
+                                    <th class="py-2">Когда использовать</th>
+                                </tr>
+                            </thead>
+                            <tbody class="align-top">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Невыкуп</td>
+                                    <td class="py-2">Клиент не пришел за заказом в срок или не забрал доставку.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Отказ клиента</td>
+                                    <td class="py-2">Клиент пришел в ПВЗ или получил доставку, но отказался от всего заказа или части товаров.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Возврат надлежащего качества</td>
+                                    <td class="py-2">Клиент получил товар и вернул его в установленный срок.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Возврат товара по гарантии</td>
+                                    <td class="py-2">Клиент получил товар, но позже обнаружился дефект или деталь вышла из строя.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Иное</td>
+                                    <td class="py-2">Только если ситуация не подходит под варианты выше.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Проверка товара при возврате</h3>
+                    <ol>
+                        <li>Когда товар фактически поступит в ПВЗ, откройте блок «Возвраты клиентов» и найдите возврат.</li>
+                        <li>Во всех случаях кроме гарантии проверьте целостность упаковки и наклейки производителя.</li>
+                        <li>Проверьте отсутствие следов установки, повреждений и некомплекта.</li>
+                        <li>При гарантии следы установки допустимы, но упаковка должна быть сохранена.</li>
+                        <li>Если товар можно принять, нажмите «Принять возврат» и при необходимости приложите фотографии.</li>
+                        <li>Если возврат принять нельзя, нажмите «Отказать в возврате», обязательно укажите причину и приложите подтверждающие фотографии.</li>
+                    </ol>
+                    <p>
+                        После принятия товар переходит в ожидание возврата поставщику. Возврат денег оформляет
+                        суперпользователь. Если клиент спрашивает о зачислении, уточните статус возврата денег.
+                        Если система показывает, что деньги ещё нужно вернуть, сообщите ответственному менеджеру.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Основные сценарии</h3>
+                    <ul>
+                        <li><strong>Самовывоз, клиент не пришел:</strong> неоплаченный заказ отменяется через 5 рабочих дней, оплаченный - через 10 рабочих дней. Товары уходят на возврат поставщику без заявки клиента.</li>
+                        <li><strong>Самовывоз, клиент отказался при получении:</strong> проведите выдачу, сняв галочки с отказных позиций. Отказные товары уйдут на возврат поставщику.</li>
+                        <li><strong>СДЭК или ТК, клиент не забрал или отказался:</strong> возврат проводится через заявку. После возврата груза на ПВЗ товар принимается и отправляется поставщику.</li>
+                        <li><strong>Городская доставка, клиент отказался при получении:</strong> действуйте как при отказе от оплаченного самовывоза.</li>
+                        <li><strong>Возврат в течение 14 дней:</strong> при самовывозе и городской доставке клиент может вернуть товар в ПВЗ, где получал заказ. Для СДЭК и ТК возврат идет через заявку.</li>
+                        <li><strong>Гарантия или брак после получения:</strong> всегда через заявку, независимо от способа получения.</li>
+                    </ul>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота блока «Возвраты клиентов»</div>
+                            <figcaption class="text-xs text-base-500">Согласованные возвраты от клиентов</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота действий «Принять возврат» и «Отказать в возврате»</div>
+                            <figcaption class="text-xs text-base-500">Решение после осмотра</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота статуса возврата денег</div>
+                            <figcaption class="text-xs text-base-500">Контроль возврата денег</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="supplier-returns"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Возврат поставщику</h2>
+                    <p>
+                        Товары, которые нужно вернуть поставщику, находятся в блоке «Ожидают возврата».
+                        Передавать поставщику можно только товары в статусе ожидания возврата поставщику.
+                    </p>
+                    <p>
+                        После отказа клиента или возврата товара на ПВЗ ответственное лицо формирует возврат поставщику.
+                        Часто поставщик приезжает с готовым актом. Иногда акт нужно заранее загрузить в админку, распечатать
+                        и передать курьеру поставщика вместе с товаром. Если по возврату есть акт, отдельно предупредите
+                        курьера поставщика.
+                    </p>
+                    <ol>
+                        <li>Откройте блок возвратов поставщику.</li>
+                        <li>Сверьте поставщика, акт и товары в документе.</li>
+                        <li>Позиции в разделе «Ожидают согласования» не передавайте до появления согласованного документа возврата.</li>
+                        <li>Физически передайте только выбранные товары.</li>
+                        <li>После передачи нажмите «Подтвердить выдачу выбранных».</li>
+                    </ol>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота блока «Ожидают возврата»</div>
+                            <figcaption class="text-xs text-base-500">Очередь возвратов поставщику</figcaption>
+                        </figure>
+                        <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                            <div class="kb-placeholder rounded-default">Место для скриншота согласованного документа и кнопки «Подтвердить выдачу выбранных»</div>
+                            <figcaption class="text-xs text-base-500">Передача возврата поставщику по акту</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <section id="documents"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Документы заказа</h2>
+                    <p>
+                        В заказ можно прикреплять наклейку ТК, акт о браке, фото упаковки, экспедиторскую расписку,
+                        претензию клиента или другой файл по ситуации.
+                    </p>
+                    <ul>
+                        <li>Менеджеры могут добавлять новые документы.</li>
+                        <li>Уже добавленные документы можно скачать.</li>
+                        <li>Редактировать или удалять чужие документы менеджеры не должны.</li>
+                        <li>Название и комментарий должны помогать понять, что это за файл: «Наклейка Луч», «Акт брака», «Фото упаковки перед ТК».</li>
+                    </ul>
+                </section>
+                <section id="disputes"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Спорные ситуации</h2>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Клиент говорит, что товар не тот</h3>
+                    <p>
+                        Не спорьте. Сверьте заказ, бренд, артикул и фото товара. Если клиент отказывается забирать товар,
+                        оформите отказ клиента и укажите причину в комментарии.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Товар приехал поврежденным</h3>
+                    <p>Не принимайте как обычный товар. Оформите отказ/брак, приложите фото повреждения, упаковки и накладной.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Нет накладной или курьер торопит</h3>
+                    <p>
+                        Принимайте только то, что можно идентифицировать в системе. Если товар нельзя сопоставить с заказом,
+                        отложите его отдельно и сообщите ответственному.
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Клиент просит вернуть деньги сразу</h3>
+                    <p>
+                        Используйте текст: «Мы зафиксировали возврат в системе. Денежные средства будут возвращены тем же
+                        способом оплаты после обработки возврата. Обычно это занимает 1-3 рабочих дня, но срок зачисления
+                        зависит от банка».
+                    </p>
+                </section>
+                <section id="client-phrases"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Готовые фразы клиенту</h2>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Заказ еще не приехал</h3>
+                    <p>
+                        «Сейчас заказ еще в пути до ПВЗ. Как только товар будет принят, вам придет уведомление, и заказ
+                        можно будет забрать».
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Клиент отказался от товара</h3>
+                    <p>
+                        «Я зафиксирую отказ в системе и укажу причину. Если заказ был оплачен онлайн, возврат денег будет
+                        оформлен тем же способом оплаты».
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Клиент спрашивает про срок возврата денег</h3>
+                    <p>
+                        «Возврат отправляется тем же способом, которым была оплата. Обычно деньги приходят в течение
+                        1-3 рабочих дней, но точный срок зависит от банка».
+                    </p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Приехал не тот товар или есть повреждение</h3>
+                    <p>
+                        «Мы зафиксируем проблему, приложим фото и передадим информацию ответственному менеджеру. Товар
+                        будет обработан как отказ или возврат по ситуации».
+                    </p>
+                </section>
+                <section id="escalation"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Когда писать менеджеру или разработчику</h2>
+                    <p>
+                        Контакты находятся внизу главной страницы рабочего места ПВЗ. Пишите сразу, если ситуация мешает
+                        принять, выдать, отправить или вернуть товар.
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="text-left text-base-500">
+                                <tr>
+                                    <th class="py-2 pr-4">Ситуация</th>
+                                    <th class="py-2 pr-4">Кому писать</th>
+                                    <th class="py-2">Что указать</th>
+                                </tr>
+                            </thead>
+                            <tbody class="align-top">
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Вопрос клиента, спор, деньги, срок доставки</td>
+                                    <td class="py-2 pr-4">Менеджеру по работе с клиентами</td>
+                                    <td class="py-2">Номер заказа, имя клиента и коротко суть вопроса.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Ошибка в системе, нет кнопки, неверный статус</td>
+                                    <td class="py-2 pr-4">Разработчику</td>
+                                    <td class="py-2">Ссылку на заказ, скриншот и что пытались сделать.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Товар не совпадает, поврежден или не находится в системе</td>
+                                    <td class="py-2 pr-4">Менеджеру, при ошибке интерфейса - разработчику</td>
+                                    <td class="py-2">Фото товара, наклейки, накладной и номер заказа.</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">Идея по доработке или упрощению работы</td>
+                                    <td class="py-2 pr-4">Разработчику</td>
+                                    <td class="py-2">Что занимает лишнее время, как часто это происходит и какой результат хотелось бы получить.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section id="checklists"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Чек-листы</h2>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Перед приемкой</h3>
+                    <ul>
+                        <li>Товар найден в блоке «В пути».</li>
+                        <li>Бренд и артикул совпадают с наклейкой или накладной.</li>
+                        <li>Количество фактически получено.</li>
+                        <li>Явных повреждений или пересорта нет.</li>
+                    </ul>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Перед выдачей клиенту</h3>
+                    <ul>
+                        <li>Заказ найден по правильному клиенту.</li>
+                        <li>Статус оплаты проверен.</li>
+                        <li>Все выдаваемые позиции отмечены галочками.</li>
+                        <li>Позиции отказа сняты с выдачи.</li>
+                        <li>Выдача завершена в системе.</li>
+                    </ul>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Перед передачей в доставку</h3>
+                    <ul>
+                        <li>Все единицы заказа приняты на ПВЗ.</li>
+                        <li>Заказ собран и упакован.</li>
+                        <li>Накладная или номер отправления проверены.</li>
+                        <li>Курьер забрал именно этот груз.</li>
+                        <li>Передача отмечена в системе.</li>
+                    </ul>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">При возврате</h3>
+                    <ul>
+                        <li>Определен тип возврата.</li>
+                        <li>Комментарий заполнен понятным текстом.</li>
+                        <li>Фото или акт приложены, если есть спор или брак.</li>
+                        <li>Товар не смешан с обычными заказами на выдачу.</li>
+                        <li>Дальнейший статус в системе соответствует физическому месту товара.</li>
+                    </ul>
+                </section>
+                <section id="faq"
+                         class="kb-section border border-base-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-base-800">
+                    <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">FAQ</h2>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Можно ли принять товар без накладной?</h3>
+                    <p>Да, если товар однозначно найден в системе по бренду, артикулу и заказу.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Можно ли выдать отмененный заказ?</h3>
+                    <p>Нет. Если товар приехал после отмены, он принимается и отправляется на возврат поставщику.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Что делать, если клиент отказался только от одной позиции?</h3>
+                    <p>Выдайте выбранные позиции, отказную позицию снимите с выдачи. В комментарии укажите причину отказа.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Что делать, если ТК вернула невыкупленный заказ?</h3>
+                    <p>Оформите сценарий «Невыкуп ТК», примите возврат от перевозчика и передайте товар на возврат поставщику.</p>
+                    <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Куда писать срочные вопросы, пожелания и ошибки?</h3>
+                    <p>
+                        На главной странице рабочего места ПВЗ, в самом низу, есть контакты менеджера по работе с клиентами
+                        и разработчика. Им можно оперативно написать в любое время для уточнения процесса, решения спорных
+                        ситуаций, передачи ошибки по системе или обсуждения идеи, которая упростит работу менеджеров.
+                    </p>
+                    <figure class="kb-figure rounded-default border border-base-200 bg-base-50 p-3 dark:border-base-800 dark:bg-base-800">
+                        {% instruction_image 'image29.png' 'Контакты и обратная связь' %}
+                        <figcaption class="text-xs text-base-500">Контакты и фидбек по работе системы</figcaption>
+                    </figure>
+                </section>
+                {% if request.user.is_superuser %}
+                    <section id="superuser-operations"
+                             class="kb-section border border-primary-200 rounded-default bg-white p-5 dark:bg-base-900 dark:border-primary-800">
+                        <h2 class="font-semibold text-lg text-font-important-light dark:text-font-important-dark">Операции суперпользователя</h2>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Ручное создание заказа</h3>
+                        <ol>
+                            <li>Откройте «Заказы» и нажмите «Добавить заказ».</li>
+                            <li>Выберите клиента, источник, продавца и город. Проверьте, что клиенту принадлежат указанные телефон и email.</li>
+                            <li>Укажите способ доставки. Для сетевого ПВЗ обязательно выберите фактический ПВЗ; для ТК или городского курьера также заполните перевозчика и адрес доставки.</li>
+                            <li>В блоке позиций выберите товар, склад и количество. Склад должен соответствовать товару; цена подставится из остатка. Скидку указывайте на одну единицу товара.</li>
+                            <li>Сохраните заказ в статусе «Новый». Проверьте итоговую сумму, созданные единицы выполнения и предупреждения о резерве.</li>
+                            <li>До создания платежа ещё раз проверьте позиции, скидки, доставку и сборку: активный платёж блокирует изменение состава и денежных условий заказа.</li>
+                        </ol>
+                        <p>
+                            Если система сообщает, что остаток не зарезервирован, не оформляйте оплату и заказ поставщику,
+                            пока не будет подтверждено наличие или исправлен склад. Не создавайте повторный заказ вместо
+                            исправления исходного: сначала выясните состояние резерва и оплаты.
+                        </p>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Создание и ручное подтверждение оплаты</h3>
+                        <ol>
+                            <li>В карточке проверенного заказа нажмите «Создать платёж». Система создаст один активный платёж и откроет его карточку.</li>
+                            <li>Проверьте сумму и выберите реальный провайдер: «Ручная оплата», «Перевод на карту» или «Внешняя платформа». В поле внешней ссылки или номера укажите идентификатор перевода либо заказа на площадке.</li>
+                            <li>Сохраните платёж. Подтверждайте его только после проверки фактического поступления денег, а не по словам клиента или скриншоту.</li>
+                            <li>Нажмите «Подтвердить получение оплаты». После этого проверьте статус «Оплачен» и статус клиентского заказа.</li>
+                        </ol>
+                        <ul>
+                            <li>Для ЮKassa используйте действие «Обновить»: состояние должно прийти от платёжного провайдера. Не подтверждайте такой платёж вручную.</li>
+                            <li>Не создавайте второй активный платёж, если первый уже существует. Откройте его по ссылке «Статус оплаты» в заказе.</li>
+                            <li>После оплаты заказа с виртуального склада проверьте раздел «Заказы поставщикам». Если черновик не появился, не создавайте дубликат вручную — передайте номер заказа разработчику.</li>
+                        </ul>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Заказ поставщику</h3>
+                        <ol>
+                            <li>Откройте созданный черновик в разделе «Заказы поставщикам» и сверьте поставщика, клиентский заказ, артикулы, количество и закупочные цены.</li>
+                            <li>Нажмите «Оформить у поставщика» один раз.</li>
+                            <li>Статус «Отправлен поставщику» и внешний номер означают успешное API-оформление.</li>
+                            <li>Статус «Ручное оформление» означает, что заказ нужно оформить в личном кабинете поставщика. После фактического оформления внесите внешний номер и переведите запись по фактическому этапу.</li>
+                            <li>При статусе «Ошибка оформления» сначала прочитайте текст ошибки. Повторяйте действие только после устранения причины и проверки, что заказ не появился у поставщика.</li>
+                        </ol>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Отмена до выдачи или отправки</h3>
+                        <ol>
+                            <li>Откройте клиентский заказ и нажмите «Отменить заказ». Не меняйте статус напрямую.</li>
+                            <li>Система освободит оставшийся резерв и отменит незавершённые позиции. Для оплаченного заказа проверьте статус возврата платежа.</li>
+                            <li>Если товар ещё у курьера поставщика и курьер забирает его обратно, на приёмке выберите «Отказаться при курьере».</li>
+                            <li>Если товар физически остался на ПВЗ, выберите «Принять для последующего возврата». Единица перейдёт в ожидание возврата поставщику.</li>
+                        </ol>
+                        <p>
+                            «Отказаться при курьере» нельзя выбирать задним числом, если товар лежит на ПВЗ. Обычные
+                            действия «Принять» и «Отказ/брак» не заменяют сценарий отменённого заказа.
+                        </p>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Возврат клиента после получения</h3>
+                        <ol>
+                            <li>В карточке полученного заказа нажмите «Оформить возврат» и отметьте нужные единицы товара.</li>
+                            <li>Укажите тип возврата, причину и состояние товара в поле «Что с товаром». Для отправленного возврата заполните обратный трек-номер и дату отправки. Если часть товаров остаётся у клиента, оформите их отдельно.</li>
+                            <li>В поле «Возврат денег» выберите действие. Можно оформить только товары или сразу оформить полный либо частичный возврат денег, в том числе до поступления товара в ПВЗ.</li>
+                            <li>Для возврата через ЮKassa выберите исходный платёж и укажите сумму. Если деньги уже вернули вне системы, дополнительно укажите дату выплаты, номер операции или подтверждение и счёт фактического списания.</li>
+                            <li>Нажмите «Сохранить возврат». Статус выплаты проверяйте в блоке «Возвраты денег по заказу» в этой же форме.</li>
+                        </ol>
+                        <p>
+                            Для возврата после получения обычно выбирают «Возврат надлежащего качества» или
+                            «Возврат товара по гарантии». Тип «Невыкуп ТК» подходит, если клиент не забрал отправление.
+                        </p>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Формирование возврата поставщику</h3>
+                        <ol>
+                            <li>Откройте «Возвраты поставщикам» и добавьте новый документ.</li>
+                            <li>Выберите ПВЗ и поставщика, затем добавьте только единицы со статусом «Ожидает возврата поставщику» из этой же пары ПВЗ и поставщика.</li>
+                            <li>При наличии заполните номер и дату акта, приложите файл и добавьте понятный комментарий.</li>
+                            <li>После сохранения документ появится у менеджера ПВЗ. Менеджер передаёт только фактически выбранные товары и нажимает «Подтвердить выдачу выбранных».</li>
+                        </ol>
+
+                        <h3 class="font-semibold text-font-important-light dark:text-font-important-dark">Контроль перед завершением</h3>
+                        <ul>
+                            <li>Статус в системе соответствует физическому месту товара.</li>
+                            <li>В платеже записаны фактические сумма, способ и внешний идентификатор.</li>
+                            <li>Сумма и статус выплаты сверены с историей возвратов денег по заказу.</li>
+                            <li>Возврат поставщику содержит товары одного ПВЗ и одного поставщика.</li>
+                            <li>При ошибке внешнего API сохранены номер заказа, текст ошибки и результат проверки в кабинете поставщика или платёжной системе.</li>
+                        </ul>
+                    </section>
+                {% endif %}
+            </main>
+        </div>
+        {# Лайтбокс: клик по превью открывает скриншот крупно (~80% экрана) #}
+        <div id="kb-lightbox" class="kb-lightbox" role="dialog" aria-modal="true">
+            <span class="kb-lightbox__close" aria-hidden="true">×</span>
+            <img id="kb-lightbox-img" alt="">
+        </div>
+    </div>
+    <script>
+    (function () {
+        var box = document.getElementById('kb-lightbox');
+        var boxImg = document.getElementById('kb-lightbox-img');
+        if (!box || !boxImg) return;
+
+        function open(src, alt) {
+            boxImg.src = src;
+            boxImg.alt = alt || '';
+            box.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function close() {
+            box.classList.remove('is-open');
+            boxImg.removeAttribute('src');
+            document.body.style.overflow = '';
+        }
+
+        document.querySelectorAll('.kb-figure img').forEach(function (img) {
+            img.addEventListener('click', function () {
+                open(img.currentSrc || img.src, img.alt);
+            });
+        });
+
+        box.addEventListener('click', close);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && box.classList.contains('is-open')) close();
+        });
+    })();
+    </script>
+{% endblock %}

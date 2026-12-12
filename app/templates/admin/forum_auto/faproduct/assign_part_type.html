@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+{% block extrahead %}
+    {{ block.super }}
+    {{ form.media }}
+{% endblock %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=changelist_url variant="secondary" icon="arrow_back" %}
+        К товарам ForumAuto
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="max-w-3xl">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            <p class="leading-relaxed text-sm text-base-500">Выбрано товаров: {{ products_count }}</p>
+        </div>
+        <form method="post" class="flex flex-col gap-4" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="assign_part_type">
+            <input type="hidden" name="apply" value="1">
+            <input type="hidden" name="select_across" value="{{ select_across }}">
+            {% for value in selected %}
+                <input type="hidden" name="{{ action_checkbox_name }}" value="{{ value }}">
+            {% endfor %}
+            <div class="border border-base-200 p-4 rounded-default dark:border-base-800">
+                {% include "unfold/helpers/field.html" with field=form.part_type %}
+            </div>
+            {% include "admin/common/action_buttons.html" with cancel_url=changelist_url submit_label="Назначить" submit_icon="check" submit_variant="primary" %}
+        </form>
+    </div>
+{% endblock %}

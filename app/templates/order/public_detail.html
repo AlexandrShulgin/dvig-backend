@@ -1,0 +1,102 @@
+{% extends "public/base.html" %}
+{% load l10n %}
+{% block title %}{% if order %}Заказ №{{ order.number }}{% else %}Заказ не найден{% endif %}{% endblock %}
+{% block body %}
+    <main class="wrap">
+        {% if not order %}
+            <section class="panel center stack">
+                <h1>Заказ не найден</h1>
+                <p class="status-text">Проверьте ссылку и попробуйте снова.</p>
+            </section>
+        {% else %}
+            <section class="panel order-header center">
+                <h1>Ваш заказ №{{ order.number }}</h1>
+                <div class="status{% if is_canceled %} status-canceled{% endif %}">{{ order.get_status_display }}</div>
+                {% if not is_canceled %}
+                    {% if show_pickup_barcode_hint %}
+                        <p class="status-text">Покажите штрихкод сотруднику ПВЗ.</p>
+                    {% endif %}
+                    <img class="barcode"
+                         src="{% url 'dvig:public_order_barcode' order.number %}?include_number=false"
+                         alt="Штрихкод заказа {{ order.number }}">
+                {% endif %}
+                <div class="muted">{{ order_city_display }}</div>
+            </section>
+            <section class="panel">
+                <h2>Получение</h2>
+                <div class="info-row">
+                    <span class="muted">Через</span>
+                    <strong>{{ order.get_delivery_method_display }}{% if order.transport_company_code %} ({{ order.get_transport_company_code_display }}){% endif %}</strong>
+                </div>
+                {% if receiving_address %}
+                    <div class="info-row info-row-address">
+                        <span class="muted">Адрес</span>
+                        <strong>{{ receiving_address }}</strong>
+                    </div>
+                {% endif %}
+                {% if pickup_working_hours %}
+                    <div class="info-row pickup-hours">
+                        <span class="muted">График работы</span>
+                        <div class="pickup-hours-values">
+                            {% for days, interval in pickup_working_hours %}
+                                <p>
+                                    {{ days }}
+                                    <strong>
+                                        {% if interval %}
+                                            {{ interval.0|time:"H:i" }}–{{ interval.1|time:"H:i" }}
+                                        {% else %}
+                                            Выходной
+                                        {% endif %}
+                                    </strong>
+                                </p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+                {% include "includes/pickup_map_links.html" %}
+                {% if order.tracking_number %}
+                    <div class="info-row">
+                        <span class="muted">Трек-номер</span>
+                        <strong>{{ order.get_transport_company_code_display }} {{ order.tracking_number }}</strong>
+                    </div>
+                {% endif %}
+            </section>
+            <section class="panel">
+                <h2>Состав заказа</h2>
+                {% if items %}
+                    <ul class="items" role="list">
+                        {% for item in items %}
+                            {% include "includes/public_order_item.html" %}
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% for item in service_items %}
+                    <div class="service-row">
+                        <span>{{ item.name }}</span>
+                        <span>{{ item.amount|floatformat:"-2g" }} ₽</span>
+                    </div>
+                {% endfor %}
+                <div class="total">
+                    <span>Итого</span>
+                    <span>{{ amount|floatformat:"-2g" }} ₽</span>
+                </div>
+                {% if paid_amount %}<div class="info-row"><span>Оплачено</span><strong>{{ paid_amount|floatformat:"-2g" }} ₽</strong></div>{% endif %}
+                {% if refunded_amount %}<div class="info-row"><span>Возвращено</span><strong>{{ refunded_amount|floatformat:"-2g" }} ₽</strong></div>{% endif %}
+                {% if can_pay %}
+                    <form method="post">
+                        {% csrf_token %}
+                        {% if session %}
+                            <input type="hidden" name="issue_session" value="{{ session.pk|unlocalize }}">
+                            <input type="hidden" name="issue_amount" value="{{ amount|unlocalize }}">
+                        {% endif %}
+                        <button class="btn" type="submit">Оплатить {{ amount|floatformat:"-2g" }} ₽</button>
+                    </form>
+                {% elif not is_canceled and not order.delivery_quote_confirmed and not paid_amount %}
+                    <p class="payment-note">Уточняем стоимость получения. Оплата станет доступна после подтверждения.</p>
+                {% endif %}
+                {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+            </section>
+        {% endif %}
+        {% include "includes/public_legal_footer.html" %}
+    </main>
+{% endblock %}

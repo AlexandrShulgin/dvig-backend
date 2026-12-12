@@ -1,0 +1,262 @@
+{% extends "admin/base_site.html" %}
+{% load unfold fulfillment_badges %}
+{% block nav-global-side %}
+    {% component "unfold/components/button.html" with href=".." variant="secondary" icon="arrow_back" %}
+        Единицы выполнения
+    {% endcomponent %}
+{% endblock %}
+{% block content %}
+    <div id="content-main" class="w-full">
+        <div class="flex flex-col gap-2 mb-6">
+            <h1 class="font-semibold text-font-important-light text-xl dark:text-font-important-dark">{{ title }}</h1>
+            {% if mode == "customer_returns" %}
+                <p class="leading-relaxed text-sm text-base-500">
+                    Деньги по возврату проводит суперпользователь после проверки товара.
+                </p>
+            {% elif mode == "supplier_returns" %}
+                <p class="leading-relaxed text-sm text-base-500">
+                    Передавайте товары поставщику по согласованным документам и отмечайте выданные позиции.
+                    Несогласованные позиции ожидают, пока суперпользователь сформирует возврат.
+                </p>
+            {% endif %}
+        </div>
+        <form method="get" class="mb-5 flex flex-col gap-3 lg:flex-row">
+            <div class="flex-1">
+                <input type="search"
+                       name="q"
+                       value="{{ q }}"
+                       placeholder="Заказ, телефон, артикул, товар или поставщик"
+                       class="border border-base-200 bg-white rounded-default shadow-xs text-sm w-full px-3 py-2 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark">
+            </div>
+            {% component "unfold/components/button.html" with submit=1 variant="primary" icon="search" %}
+                Найти
+            {% endcomponent %}
+        </form>
+        {% if mode == "receive" and groups %}
+            {# Приёмка сгруппирована по заказу: видно прогресс и можно принять весь заказ разом #}
+            <div class="flex flex-col gap-6">
+                {% for group in groups %}
+                    <section class="border border-base-200 dark:border-base-800 rounded-default overflow-hidden">
+                        <header class="flex flex-wrap items-center justify-between gap-3 bg-base-50 dark:bg-base-900 px-4 py-3 border-b border-base-200 dark:border-base-800">
+                            <div class="flex flex-wrap items-center gap-3 text-sm">
+                                {% url "admin:order_order_change" group.order.pk as order_url %}
+                                <a href="{{ order_url }}"
+                                   class="font-semibold text-primary-600 hover:underline dark:text-primary-400">
+                                    Заказ #{{ group.order.number }}
+                                </a>
+                                {% include "unfold/helpers/label.html" with text=group.delivery.label variant=group.delivery.variant icon=group.delivery.icon %}
+                                <div class="flex items-center gap-2">
+                                    <div class="w-28 h-1.5 rounded-full bg-base-200 dark:bg-base-700 overflow-hidden">
+                                        {# djlint:off H021 #}
+                                        <div class="h-full rounded-full bg-primary-600"
+                                             style="width: {{ group.percent }}%"></div>
+                                        {# djlint:on #}
+                                    </div>
+                                    <span class="text-base-500 whitespace-nowrap">принято {{ group.received }} из {{ group.total }}</span>
+                                </div>
+                            </div>
+                            {% if group.order.status != "canceled" %}
+                                <form method="post"
+                                      onsubmit="return confirm('Принять все товары заказа #{{ group.order.number }}?');">
+                                    {% csrf_token %}
+                                    {% for unit in group.units %}
+                                        <input type="hidden" name="unit_id" value="{{ unit.pk }}">
+                                    {% endfor %}
+                                    <button type="submit"
+                                            name="action"
+                                            value="accept_all"
+                                            class="inline-flex items-center justify-center gap-2 rounded-default bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                                        <span class="material-symbols-outlined text-base leading-none">inventory_2</span>
+                                        Принять все ({{ group.units|length }})
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </header>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3">
+                            {% for unit in group.units %}
+                                {% include "admin/includes/workplace_unit_card.html" with unit=unit mode=mode %}
+                            {% endfor %}
+                        </div>
+                    </section>
+                {% endfor %}
+            </div>
+        {% elif mode == "supplier_returns" %}
+            {# Согласованные возвраты: передаём по акту и отмечаем выданные позиции #}
+            {% if supplier_returns %}
+                <div class="flex flex-col gap-6 mb-8">
+                    {% for ret in supplier_returns %}
+                        <section class="border border-base-200 dark:border-base-800 rounded-default overflow-hidden">
+                            <header class="flex flex-wrap items-center justify-between gap-3 bg-base-50 dark:bg-base-900 px-4 py-3 border-b border-base-200 dark:border-base-800">
+                                <div class="flex flex-wrap items-center gap-3 text-sm">
+                                    <span class="font-semibold text-base-900 dark:text-white">Возврат #{{ ret.pk }}</span>
+                                    {% include "unfold/helpers/label.html" with text=ret.warehouse variant="info" icon="local_shipping" %}
+                                    <span class="text-base-500">ПВЗ: {{ ret.pickup_point }}</span>
+                                    {% if ret.act_number %}<span class="text-base-500">Акт № {{ ret.act_number }}</span>{% endif %}
+                                    {% if ret.act_date %}<span class="text-base-500">от {{ ret.act_date }}</span>{% endif %}
+                                </div>
+                                {% if ret.act_document %}
+                                    <a href="{{ ret.act_document.url }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="inline-flex items-center gap-2 rounded-default border border-base-200 px-3 py-2 text-sm font-medium text-primary-600 hover:bg-base-100 dark:border-base-700 dark:text-primary-400 dark:hover:bg-base-800">
+                                        <span class="material-symbols-outlined text-base leading-none">download</span>
+                                        Скачать акт
+                                    </a>
+                                {% else %}
+                                    <span class="text-xs text-base-400">Акт не прикреплён</span>
+                                {% endif %}
+                            </header>
+                            <form method="post"
+                                  onsubmit="return confirm('Подтвердить передачу выбранных позиций поставщику?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="confirm_handover">
+                                <input type="hidden" name="supplier_return_id" value="{{ ret.pk }}">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 p-3">
+                                    {% for unit in ret.pending_units %}
+                                        {% include "admin/includes/workplace_unit_card.html" with unit=unit mode="supplier_return_doc" %}
+                                    {% endfor %}
+                                </div>
+                                <div class="flex justify-end border-t border-base-200 dark:border-base-800 px-4 py-3">
+                                    <button type="submit"
+                                            class="inline-flex items-center justify-center gap-2 rounded-default bg-primary-600 px-3 py-2 text-sm font-medium text-white hover:bg-primary-700">
+                                        <span class="material-symbols-outlined text-base leading-none">done_all</span>
+                                        Подтвердить выдачу выбранных
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if units %}
+                <h2 class="font-semibold text-base text-font-important-light dark:text-font-important-dark mb-3">
+                    Ожидают согласования
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {% for unit in units %}
+                        {% include "admin/includes/workplace_unit_card.html" with unit=unit mode=mode %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if not supplier_returns and not units %}
+                <div class="border border-base-200 dark:border-base-800 rounded-default px-4 py-8 text-center text-sm text-base-500">
+                    {{ empty_message }}
+                </div>
+            {% endif %}
+        {% elif units %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {% for unit in units %}
+                    {% include "admin/includes/workplace_unit_card.html" with unit=unit mode=mode %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="border border-base-200 dark:border-base-800 rounded-default px-4 py-8 text-center text-sm text-base-500">
+                {{ empty_message }}
+            </div>
+        {% endif %}
+    </div>
+    {# Лайтбокс товара: увеличение фото + листание, если их несколько #}
+    <style>
+        .wp-lightbox { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .85); padding: 2rem; }
+        .wp-lightbox.is-open { display: flex; }
+        .wp-lightbox img { max-width: 80vw; max-height: 80vh; object-fit: contain; border-radius: .5rem; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+        .wp-lightbox__close { position: absolute; top: 1rem; right: 1.25rem; color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; opacity: .85; }
+        .wp-lightbox__close:hover { opacity: 1; }
+        .wp-lightbox__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 3rem; height: 3rem; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .wp-lightbox__nav:hover { background: rgba(255, 255, 255, .28); }
+        .wp-lightbox__prev { left: 1rem; }
+        .wp-lightbox__next { right: 1rem; }
+        .wp-lightbox__counter { position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%); color: #fff; font-size: .875rem; opacity: .85; }
+        .wp-lightbox--single .wp-lightbox__nav, .wp-lightbox--single .wp-lightbox__counter { display: none; }
+        /* Блок «Отказ/брак»: убираем нативный маркер details и поворачиваем шеврон при раскрытии */
+        .wp-disclosure > summary { list-style: none; }
+        .wp-disclosure > summary::-webkit-details-marker { display: none; }
+        .wp-disclosure[open] .wp-chevron { transform: rotate(180deg); }
+    </style>
+    <div id="wp-lightbox" class="wp-lightbox" role="dialog" aria-modal="true">
+        <span class="wp-lightbox__close" aria-hidden="true">×</span>
+        <button type="button"
+                class="wp-lightbox__nav wp-lightbox__prev"
+                data-lb-prev
+                aria-label="Предыдущее фото">❮</button>
+        <img id="wp-lightbox-img" alt="">
+        <button type="button"
+                class="wp-lightbox__nav wp-lightbox__next"
+                data-lb-next
+                aria-label="Следующее фото">❯</button>
+        <span class="wp-lightbox__counter"></span>
+    </div>
+    <script>
+        (function () {
+            var box = document.getElementById('wp-lightbox');
+            var image = document.getElementById('wp-lightbox-img');
+            if (!box || !image) return;
+            var counter = box.querySelector('.wp-lightbox__counter');
+            var gallery = [];
+            var index = 0;
+
+            function render() {
+                image.src = gallery[index];
+                counter.textContent = (index + 1) + ' / ' + gallery.length;
+            }
+
+            function open(sources, start) {
+                gallery = sources;
+                index = start;
+                box.classList.toggle('wp-lightbox--single', gallery.length < 2);
+                render();
+                box.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function close() {
+                box.classList.remove('is-open');
+                image.removeAttribute('src');
+                document.body.style.overflow = '';
+            }
+
+            function step(delta) {
+                if (gallery.length < 2) return;
+                index = (index + delta + gallery.length) % gallery.length;
+                render();
+            }
+
+            document.querySelectorAll('.js-gallery').forEach(function (group) {
+                var images = Array.prototype.slice.call(group.querySelectorAll('img'));
+                images.forEach(function (img, i) {
+                    img.addEventListener('click', function () {
+                        open(images.map(function (x) { return x.currentSrc || x.src; }), i);
+                    });
+                });
+            });
+
+            box.addEventListener('click', function (event) {
+                if (event.target === image) return;
+                if (event.target.closest('[data-lb-prev]')) { step(-1); return; }
+                if (event.target.closest('[data-lb-next]')) { step(1); return; }
+                close();
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (!box.classList.contains('is-open')) return;
+                if (event.key === 'Escape') close();
+                else if (event.key === 'ArrowLeft') step(-1);
+                else if (event.key === 'ArrowRight') step(1);
+            });
+        })();
+    </script>
+    <script>
+        (function () {
+            document.querySelectorAll('.js-photo-input').forEach(function (input) {
+                input.addEventListener('change', function () {
+                    var label = input.closest('.js-photo-upload').querySelector('.js-photo-label');
+                    if (!label) return;
+                    var count = input.files.length;
+                    if (count === 0) label.textContent = 'Прикрепить фото';
+                    else if (count === 1) label.textContent = input.files[0].name;
+                    else label.textContent = 'Выбрано файлов: ' + count;
+                });
+            });
+        })();
+    </script>
+{% endblock %}

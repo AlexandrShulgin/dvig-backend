@@ -1,0 +1,9 @@
+{% load humanize %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead><tr class="text-left text-base-500"><th class="p-3">Город</th>{% if show_supplier %}<th class="p-3">Поставщик</th>{% endif %}<th class="p-3">Уникальных позиций</th><th class="p-3">Без фото</th><th class="p-3">С фото</th><th class="p-3">Складов с наличием</th></tr></thead>
+        <tbody>
+            {% for row in rows %}<tr class="border-t border-base-200 dark:border-base-800"><td class="p-3 font-medium">{{ row.city }}{% if row.region %}<div class="text-xs text-base-500">{{ row.region }}</div>{% endif %}</td>{% if show_supplier %}<td class="p-3">{{ row.supplier }}</td>{% endif %}<td class="p-3">{{ row.products|intcomma }}</td><td class="p-3">{{ row.without_photo|intcomma }}</td><td class="p-3">{{ row.photo_percent }}%</td><td class="p-3">{{ row.warehouses|intcomma }}</td></tr>{% empty %}<tr><td colspan="6" class="p-3 text-base-500">Нет товаров в наличии</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,41 @@
+{% load humanize %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="border-b border-base-200 dark:border-base-700">
+            <tr class="text-left">
+                <th class="px-3 py-2">{% if employees %}Сотрудник{% else %}ПВЗ{% endif %}</th>
+                <th class="px-3 py-2">Город{% if employees %} / ПВЗ{% endif %}</th>
+                <th class="px-3 py-2 text-right">Выдано заказов</th>
+                <th class="px-3 py-2 text-right">Товаров</th>
+                <th class="px-3 py-2 text-right">Стоимость выдач, руб.</th>
+                <th class="px-3 py-2 text-right">Отправлено заказов ТК</th>
+                <th class="px-3 py-2 text-right">Товаров ТК</th>
+                <th class="px-3 py-2 text-right">Стоимость отправок, руб.</th>
+                <th class="px-3 py-2 text-right">За выдачи и отправки, руб.</th>
+                <th class="px-3 py-2 text-right">За возвраты поставщику, руб.</th>
+                <th class="px-3 py-2 text-right">Всего начислено, руб.</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr class="border-b border-base-100 dark:border-base-800">
+                    <td class="px-3 py-3 font-medium">{{ row.name }}</td>
+                    <td class="px-3 py-3">{{ row.city }}{% if employees %} / {{ row.point }}{% endif %}</td>
+                    <td class="px-3 py-3 text-right">{{ row.orders|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.items|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.turnover|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.shipped_orders|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.shipped_items|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.shipped_turnover|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.issue|intcomma }}</td>
+                    <td class="px-3 py-3 text-right">{{ row.supplier_return|intcomma }}</td>
+                    <td class="px-3 py-3 text-right font-semibold">{{ row.accrued|intcomma }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="11" class="px-3 py-3 text-base-500">Нет данных за выбранный период.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,9 @@
+{% load unfold %}
+<div class="flex flex-wrap gap-3">
+    {% component "unfold/components/button.html" with submit=1 variant=submit_variant|default:"primary" icon=submit_icon %}
+        {{ submit_label }}
+    {% endcomponent %}
+    {% component "unfold/components/button.html" with href=cancel_url variant="secondary" %}
+        Отмена
+    {% endcomponent %}
+</div>

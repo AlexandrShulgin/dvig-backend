@@ -1,0 +1,4 @@
+failure-threshold: warning
+ignored:
+  - DL3008 # Версии пакетов управляются репозиториями Debian
+  - DL3018 # Версии пакетов управляются репозиториями Alpine

@@ -1,0 +1,178 @@
+{% extends "admin/base.html" %}
+{% load i18n unfold %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+{% block content %}
+    {% component "unfold/components/container.html" %}
+        <div class="flex flex-col gap-5">
+            {# ── Заголовок ── #}
+            <div class="flex items-start justify-between gap-4 flex-wrap">
+                <div>
+                    {% component "unfold/components/title.html" %}Рабочее место ПВЗ{% endcomponent %}
+                    {% component "unfold/components/text.html" %}Поиск, приёмка и выдача заказов по доступным сетевым пунктам.{% endcomponent %}
+                </div>
+                {% if pickup_mws.statistics_url %}
+                    {% component "unfold/components/button.html" with href=pickup_mws.statistics_url icon="monitoring" %}
+                        Статистика ПВЗ
+                    {% endcomponent %}
+                {% endif %}
+            </div>
+            {# ── WebPush-баннер (скрыт, JS покажет при необходимости) ── #}
+            <div id="webpush-banner" hidden>
+                {% component "unfold/components/card.html" %}
+                    <div class="flex items-center justify-between gap-4 flex-wrap">
+                        <div class="flex items-center gap-3">
+                            <span class="material-symbols-outlined text-primary-500 dark:text-primary-400 shrink-0">notifications_off</span>
+                            <div class="flex flex-col gap-0.5">
+                                <span class="font-semibold text-sm text-font-important-light dark:text-font-important-dark">
+                                    Уведомления не подключены
+                                </span>
+                                <span class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+                                    Включите push-уведомления — узнавайте о новых заказах сразу
+                                </span>
+                            </div>
+                        </div>
+                        <button type="button"
+                                id="enable-webpush"
+                                class="shrink-0 border border-primary-500 font-medium px-3 py-2 rounded-default text-primary-600 text-sm hover:bg-primary-50 transition whitespace-nowrap dark:border-primary-400 dark:text-primary-400 dark:hover:bg-primary-500/10 disabled:opacity-50 disabled:cursor-not-allowed">
+                            Включить уведомления
+                        </button>
+                    </div>
+                {% endcomponent %}
+            </div>
+            {# ── Поиск заказа ── #}
+            {% component "unfold/components/card.html" with title="Поиск заказа" %}
+                <form method="get" action="{{ pickup_mws.search_url }}" class="flex flex-col gap-3 lg:flex-row">
+                    <div class="flex flex-1 flex-col gap-1">
+                        <label class="text-xs font-medium text-font-subtle-light dark:text-font-subtle-dark"
+                               for="pickup-search">Номер заказа, телефон или ID клиента</label>
+                        <input id="pickup-search"
+                               name="q"
+                               value="{{ pickup_mws.search_query }}"
+                               autofocus
+                               autocomplete="off"
+                               type="search"
+                               placeholder="Введите номер заказа, телефон или ID..."
+                               class="border border-base-200 bg-white font-medium placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 px-3 py-2 w-full dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark">
+                        <span class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+                            Если заказ найден в вашем ПВЗ — откроется карточка напрямую
+                        </span>
+                    </div>
+                    <div class="flex flex-col justify-center">
+                        <button type="submit"
+                                class="border border-primary-500 bg-primary-500 text-white font-medium px-4 rounded-default text-sm hover:bg-primary-600 hover:border-primary-600 transition whitespace-nowrap h-[38px] dark:bg-primary-600 dark:border-primary-600 dark:hover:bg-primary-700">
+                            Найти
+                        </button>
+                    </div>
+                </form>
+            {% endcomponent %}
+            {# ── Карточки статусов ── #}
+            {% if not pickup_mws.pickup_points %}
+                {% component "unfold/components/card.html" with title="Нет доступных сетевых ПВЗ" %}
+                    {% component "unfold/components/text.html" %}У пользователя нет активных сетевых ПВЗ. Назначьте владельца или сотрудника ПВЗ в разделе «Сетевые ПВЗ».{% endcomponent %}
+                {% endcomponent %}
+            {% else %}
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+                    {% for card in pickup_mws.cards %}
+                        <div class="{{ card.span_class }}">
+                            {% component "unfold/components/card.html" with href=card.href icon=card.icon label=card.label %}
+                                {% component "unfold/components/text.html" %}{{ card.title }}{% endcomponent %}
+                                {% component "unfold/components/title.html" %}{{ card.metric }}{% endcomponent %}
+                                {% if card.description %}
+                                    {% component "unfold/components/text.html" %}{{ card.description }}{% endcomponent %}
+                                {% endif %}
+                            {% endcomponent %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {# ── Контакты ── #}
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {% include "admin/contacts/customer_support.html" %}
+                {% include "admin/contacts/tech_support.html" %}
+            </div>
+        </div>
+    {% endcomponent %}
+    <script>
+(function () {
+    'use strict';
+
+    var banner = document.getElementById('webpush-banner');
+    var btn = document.getElementById('enable-webpush');
+
+    // Показываем баннер только если браузер поддерживает push и подписки нет
+    if (!banner || !btn) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+    navigator.serviceWorker.ready
+        .then(function (reg) { return reg.pushManager.getSubscription(); })
+        .then(function (subscription) {
+            if (!subscription) banner.hidden = false;
+        })
+        .catch(function () { banner.hidden = false; });
+
+    btn.addEventListener('click', async function () {
+        btn.disabled = true;
+        btn.textContent = 'Подключение...';
+
+        try {
+            var perm = await Notification.requestPermission();
+            if (perm !== 'granted') {
+                btn.disabled = false;
+                btn.textContent = 'Включить уведомления';
+                return;
+            }
+
+            var reg = await navigator.serviceWorker.ready;
+            var sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: _urlBase64ToUint8Array('{{ pickup_mws.vapid_public_key }}'),
+            });
+
+            var rawKey = sub.getKey('p256dh');
+            var rawSecret = sub.getKey('auth');
+
+            var resp = await fetch('/api/webpush/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    endpoint: sub.endpoint,
+                    keys: {
+                        p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(rawKey))),
+                        auth: btoa(String.fromCharCode.apply(null, new Uint8Array(rawSecret))),
+                    },
+                    extra_data: {},
+                }),
+            });
+
+            if (resp.ok) {
+                btn.textContent = '✓ Уведомления включены';
+                btn.classList.remove('border-primary-500', 'text-primary-600', 'dark:border-primary-400', 'dark:text-primary-400');
+                btn.classList.add('border-green-500', 'text-green-600', 'dark:border-green-400', 'dark:text-green-400');
+                setTimeout(function () { banner.style.display = 'none'; }, 2000);
+            } else {
+                throw new Error('Server returned ' + resp.status);
+            }
+        } catch (err) {
+            console.error('WebPush subscribe error:', err);
+            btn.disabled = false;
+            btn.textContent = 'Ошибка — попробовать снова';
+            btn.classList.add('border-red-400', 'text-red-600', 'dark:border-red-400', 'dark:text-red-400');
+        }
+    });
+
+    function _urlBase64ToUint8Array(base64String) {
+        var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        var rawData = window.atob(base64);
+        var output = new Uint8Array(rawData.length);
+        for (var i = 0; i < rawData.length; ++i) {
+            output[i] = rawData.charCodeAt(i);
+        }
+        return output;
+    }
+})();
+    </script>
+{% endblock %}

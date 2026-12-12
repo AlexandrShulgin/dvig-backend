@@ -1,0 +1,13 @@
+{% comment %}
+Одно поле формы в стилях Unfold. Параметр: field (BoundField).
+Показывает лейбл (со звёздочкой для обязательных), сам виджет, help_text и ошибки.
+{% endcomment %}
+<div>
+    <label for="{{ field.id_for_label }}"
+           class="mb-2 block text-sm font-semibold text-font-important-light dark:text-font-important-dark">
+        {{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}
+    </label>
+    {{ field }}
+    {% if field.help_text %}<p class="mt-1 text-xs text-base-500">{{ field.help_text|safe }}</p>{% endif %}
+    {% for error in field.errors %}<p class="mt-1 text-xs text-red-600">{{ error }}</p>{% endfor %}
+</div>

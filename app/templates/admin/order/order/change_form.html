@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+
+{% block field_sets %}
+    {% if original and "delivery_method" in adminform.readonly_fields %}
+        {# Unfold не добавляет readonly-поля в данные условий отображения #}
+        <div x-data="{delivery_method: '{{ original.delivery_method|escapejs }}'}">{{ block.super }}</div>
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}
